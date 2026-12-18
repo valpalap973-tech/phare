@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le Dernier Phare</title>
+<meta name="claude:search" content="Jeu d’aventure et de progression pour mobile : on rallume un phare abandonné, on touche la lanterne, on recrute des gardiens, on débloque des chapitres d’histoire et on guide des navires dans la brume. Ambiance nocturne marine. Proche d’un jeu incrémental ou idle game narratif.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08131b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308131b'/%3E%3Cpath d='M24 56l4-30h8l4 30z' fill='%23e9f0ea'/%3E%3Ccircle cx='32' cy='20' r='7' fill='%23e2aa4a'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#08131b;--deep:#12303a;--card:#10252f;--brass:#e2aa4a;--foam:#e9f0ea;--storm:#c2563f;--mute:#8aa3a6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--foam);font:15px/1.45 "DM Sans",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body{display:flex;flex-direction:column}
+#stage{position:relative;flex:0 0 42%;min-height:0}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;left:14px;top:10px;pointer-events:none}
+#light{font:700 34px/1 Fraunces,Georgia,serif;color:var(--brass);text-shadow:0 2px 12px #000a}
+#cps{color:var(--mute);font-size:13px;margin-top:2px}
+#stars{position:absolute;right:14px;top:12px;font-size:13px;color:var(--mute);pointer-events:none}
+#hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#fff9;pointer-events:none}
+#panel{flex:1;overflow-y:auto;padding:12px 12px 8px;background:linear-gradient(#0d2029,var(--ink));-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:9px;border-left:3px solid var(--brass)}
+.row .t{flex:1;min-width:0}
+.row b{font:500 16px Fraunces,Georgia,serif;display:block}
+.row small{color:var(--mute);display:block}
+.row .n{font:700 22px Fraunces,serif;color:var(--brass);min-width:28px;text-align:right}
+button{font:600 14px "DM Sans",sans-serif;border:0;border-radius:11px;padding:9px 12px;background:var(--brass);color:#2a1a02;min-width:84px}
+button:active{transform:scale(.96)}
+.off{opacity:.4}
+h2{font:700 20px Fraunces,Georgia,serif;margin:4px 0 10px}
+p{margin:0 0 10px}
+.log{background:var(--card);border-radius:14px;padding:12px;margin-bottom:9px}
+.log h3{font:500 17px Fraunces,serif;margin:0 0 4px;color:var(--brass)}
+.log em{color:var(--mute);font-size:13px}
+nav{display:flex;background:#0a1a22;border-top:1px solid #1d3a45}
+nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:13px 4px;font-size:13px}
+nav button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
+#modal{position:fixed;inset:0;background:#040a0fe6;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#modal .c{background:var(--deep);border-radius:20px;padding:22px;max-width:420px;width:100%;border:1px solid #2c5663}
+#modal h2{font-size:24px;color:var(--brass)}
+#modal button{display:block;width:100%;margin-top:9px;text-align:left;padding:12px 14px;background:#1b4350;color:var(--foam)}
+#modal button small{display:block;color:var(--brass);font-weight:400}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:#000b;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s;z-index:8;pointer-events:none;text-align:center;max-width:90%}
+#fs{position:absolute;right:10px;bottom:8px;min-width:0;padding:6px 10px;font-size:12px;background:#0008;color:var(--foam);border:1px solid #fff3}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas>
+<div id="hud"><div id="light">0</div><div id="cps"></div></div><div id="stars"></div>
+<button id="fs" style="display:none">Plein écran</button>
+<div id="hint">Touche le phare pour recueillir la lumière</div></div>
+<div id="panel"></div>
+<nav id="nav"></nav>
+<div id="modal"><div class="c" id="mc"></div></div>
+<div id="toast"></div>
+<script>
+const G=[["Veilleur","Surveille la flamme",15,0.2],["Lampiste","Entretient les mèches",100,1.5],["Miroir de cuivre","Renvoie la lueur au large",1100,10],["Cristal d’aube","Capte les premiers rayons",12000,70],["Phare jumeau","Une seconde tour sur la falaise",130000,480]];
+const U=[["Verre taillé","Toucher ×2",100,"tap",2],["Huile de baleine","Veilleurs ×2",500,"g0",2],["Mèches tressées","Lampistes ×2",3000,"g1",2],["Lentille de Fresnel","Toucher ×3",15000,"tap",3],["Polissage","Miroirs ×2",40000,"g2",2],["Carte des étoiles","Tout +50 %",250000,"all",1.5],["Prisme d’aube","Cristaux ×2",600000,"g3",2],["Veille éternelle","Tout ×2",5e6,"all",2]];
+const CH=[
+{at:0,t:"Le gardien s’en va",x:"Ton grand-père a laissé le phare à l’abandon. La lampe est froide, mais la mer attend toujours quelqu’un qui veille. Allume la première flamme."},
+{at:200,t:"Les premiers navires",x:"Des pêcheurs aperçoivent ta lueur et reviennent chaque soir. L’un d’eux t’offre son aide.",c:[["Apprendre à tailler le verre","Toucher ×1,5","tm",1.5],["Engager le fils du pêcheur","Production ×1,2","pm",1.2]]},
+{at:2500,t:"La brume de Corval",x:"Une brume épaisse engloutit la baie. Les navires comptent sur toi. Guide-les d’un toucher quand ils apparaissent.",c:[["Sonner la cloche","Toucher ×1,5","tm",1.5],["Allumer des feux sur la falaise","Production ×1,2","pm",1.2]]},
+{at:30000,t:"La cartographe",x:"Une voyageuse trace tes côtes sur ses cartes. Elle parle d’un second phare, éteint depuis un siècle, au-delà du récif.",c:[["Lui offrir l’hospitalité","Production ×1,3","pm",1.3],["Étudier ses cartes","Toucher ×2","tm",2]]},
+{at:300000,t:"La tempête du siècle",x:"Les vagues frappent la tour. Ta lumière est la seule chose qui tienne dans la nuit. À l’aube, trente navires sont sains et saufs.",c:[["Renforcer la tour","Production ×1,3","pm",1.3],["Redoubler de lumière","Toucher ×2","tm",2]]},
+{at:3e6,t:"L’aube",x:"Ta lumière traverse l’horizon. On raconte qu’elle se voit depuis les étoiles. Tu peux désormais faire renaître l’aube : tout recommencer, mais plus brillant, dans l’onglet Aube."}
+];
+const D={l:0,run:0,tot:0,g:[0,0,0,0,0],u:[],lens:0,chap:-1,log:[],tm:1,pm:1,stars:0,ships:0,t:Date.now()};
+let S=Object.assign({},D);
+try{const s=JSON.parse(localStorage.getItem("phare1"));if(s)S=Object.assign({},D,s)}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>{if(n<1000)return n<10?n.toFixed(1).replace(".",","):Math.floor(n)+"";const s=["k","M","Md","B","Bd"];let i=-1;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:1).replace(".",",")+" "+s[i]};
+const all=()=>(1+.1*S.stars)*S.pm*S.u.reduce((a,i)=>U[i][3]=="all"?a*U[i][4]:a,1);
+const gm=i=>S.u.reduce((a,j)=>U[j][3]=="g"+i?a*U[j][4]:a,1);
+const cps=()=>S.g.reduce((a,n,i)=>a+n*G[i][3]*gm(i),0)*all();
+const tapP=()=>(1+S.lens+cps()*.02)*S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*all();
+const gc=i=>Math.ceil(G[i][2]*1.15**S.g[i]);
+const lc=()=>Math.ceil(25*1.5**S.lens);
+function save(){S.t=Date.now();try{localStorage.setItem("phare1",JSON.stringify(S))}catch(e){}}
+function toast(m){const t=$("toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600)}
+function gain(a){S.l+=a;S.run+=a;S.tot+=a}
+// offline
+{const dt=Math.min((Date.now()-S.t)/1000,28800),c=cps();if(S.chap>=0&&dt>30&&c>0){const a=c*dt*.5;gain(a);setTimeout(()=>toast("Pendant ton absence : +"+fmt(a)+" de lumière"),600)}}
+// tabs
+let tab=0;const TABS=["Équipe","Atelier","Journal","Aube"];
+$("nav").innerHTML=TABS.map((t,i)=>`<button onclick="go(${i})">${t}</button>`).join("");
+function go(i){tab=i;render()}
+function render(){
+ [...$("nav").children].forEach((b,i)=>b.className=i==tab?"on":"");
+ let h="";
+ if(tab==0)h=G.map((g,i)=>`<div class="row"><div class="n">${S.g[i]}</div><div class="t"><b>${g[0]}</b><small>${g[1]} · +${fmt(g[3]*gm(i)*all())}/s</small></div><button data-c="${gc(i)}" onclick="buy(${i})">${fmt(gc(i))}</button></div>`).join("");
+ if(tab==1){h=`<div class="row"><div class="n">${S.lens}</div><div class="t"><b>Affûter la lentille</b><small>+1 de lumière par toucher</small></div><button data-c="${lc()}" onclick="lens()">${fmt(lc())}</button></div>`;
+  const a=U.map((u,i)=>S.u.includes(i)||S.tot<u[2]*.25?"":`<div class="row"><div class="t"><b>${u[0]}</b><small>${u[1]}</small></div><button data-c="${u[2]}" onclick="up(${i})">${fmt(u[2])}</button></div>`).join("");
+  h+=a||`<p style="color:var(--mute)">D’autres améliorations apparaîtront à mesure que ta lumière grandit.</p>`}
+ if(tab==2){h=`<h2>Journal du gardien</h2>`+CH.map((c,i)=>i>S.chap?"":`<div class="log"><h3>${c.t}</h3><p>${c.x}</p>${c.c&&S.log[i]!=null?`<em>Ton choix : ${c.c[S.log[i]][0]}</em>`:""}</div>`).join("")+`<p style="color:var(--mute)">Navires guidés : ${S.ships} · Lumière totale : ${fmt(S.tot)}</p>`}
+ if(tab==3){const n=Math.floor(Math.sqrt(S.run/1e5));
+  h=`<h2>L’Aube</h2><p>Quand ta lumière a traversé l’horizon, tu peux faire renaître l’aube. Tout repart de zéro, mais chaque étoile d’aube donne +10 % à toute ta production, pour toujours. Ton histoire reste gravée.</p><p>Étoiles possédées : <b style="color:var(--brass)">${S.stars}</b></p>`+(S.chap>=5?`<button style="width:100%;${n<1?"opacity:.4":""}" onclick="dawn(${n})">Faire renaître l’aube : +${n} étoile${n>1?"s":""}</button>`:`<p style="color:var(--mute)">Débloqué à la fin du dernier chapitre (3 M de lumière).</p>`)}
+ $("panel").innerHTML=h;ui()}
+function ui(){
+ $("light").textContent=fmt(S.l);$("cps").textContent=fmt(cps())+" lumière/s · "+fmt(tapP())+" par toucher";
+ $("stars").textContent=S.stars?"✦ ".repeat(Math.min(S.stars,8))+(S.stars>8?"+"+(S.stars-8):""):"";
+ document.querySelectorAll("[data-c]").forEach(b=>b.parentNode.classList.toggle("off",S.l<+b.dataset.c))}
+function buy(i){const c=gc(i);if(S.l<c)return;S.l-=c;S.g[i]++;vib(8);render()}
+function lens(){const c=lc();if(S.l<c)return;S.l-=c;S.lens++;vib(8);render()}
+function up(i){if(S.l<U[i][2])return;S.l-=U[i][2];S.u.push(i);vib(15);render()}
+function dawn(n){if(n<1||!confirm("Tout recommencer avec +"+n+" étoile(s) d’aube ?"))return;S.stars+=n;S.l=0;S.run=0;S.g=[0,0,0,0,0];S.u=[];S.lens=0;save();render();toast("L’aube se lève à nouveau ✦")}
+function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+// chapters
+let modal=false;
+function showCh(i){modal=true;const c=CH[i];$("mc").innerHTML=`<h2>${c.t}</h2><p>${c.x}</p>`+(c.c?c.c.map((o,k)=>`<button onclick="pick(${i},${k})">${o[0]}<small>${o[1]}</small></button>`).join(""):`<button onclick="pick(${i},-1)">Continuer</button>`);$("modal").style.display="flex"}
+function pick(i,k){if(k>=0){const o=CH[i].c[k];S[o[2]]*=o[3];S.log[i]=k}S.chap=i;modal=false;$("modal").style.display="none";save();render()}
+// canvas
+const cv=$("cv"),ctx=cv.getContext("2d");let W,H;
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",size);size();
+const stars=Array.from({length:50},()=>[Math.random(),Math.random()*.6,Math.random()*6]);
+let ship=null,shipT=8,flash=0,parts=[];
+cv.addEventListener("pointerdown",e=>{
+ if(S.chap<0||modal)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ if(ship&&Math.abs(x-ship.x)<50&&Math.abs(y-ship.y+12)<50){const a=tapP()*15+cps()*20;gain(a);S.l+=0;S.ships++;parts.push({x:ship.x,y:ship.y-30,t:0,s:"Navire sauvé ! +"+fmt(a)});ship=null;vib([20,30,20]);return}
+ const a=tapP();gain(a);flash=1;vib(6);parts.push({x:x+(Math.random()*30-15),y:y-10,t:0,s:"+"+fmt(a)});ui()});
+function draw(t){
+ const lvl=Math.min(1,.3+Math.log10(S.tot+10)/8),sy=H*.78;
+ let g=ctx.createLinearGradient(0,0,0,sy);g.addColorStop(0,"#050b12");g.addColorStop(1,"#17404c");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ stars.forEach(s=>{ctx.globalAlpha=.4+.5*Math.sin(t/700+s[2]);ctx.fillStyle="#fff";ctx.fillRect(s[0]*W,s[1]*H,1.6,1.6)});ctx.globalAlpha=1;
+ ctx.fillStyle="#f3ecd0";ctx.beginPath();ctx.arc(W*.16,H*.2,H*.06,0,7);ctx.fill();ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(W*.16,H*.2,H*.11,0,7);ctx.fill();ctx.globalAlpha=1;
+ const lx=W*.72,top=H*.3,by=H*.8,tw=H*.1;
+ const sw=Math.sin(t/1200)*.3,al=(.1+.28*lvl)*(1+flash*.6);
+ [Math.PI+sw,sw].forEach(a=>{const L=W*1.1,gr=ctx.createLinearGradient(lx,top,lx+Math.cos(a)*L,top+Math.sin(a)*L);gr.addColorStop(0,`rgba(255,214,120,${al})`);gr.addColorStop(1,"rgba(255,214,120,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(lx,top);ctx.lineTo(lx+Math.cos(a-.09)*L,top+Math.sin(a-.09)*L);ctx.lineTo(lx+Math.cos(a+.09)*L,top+Math.sin(a+.09)*L);ctx.fill()});
+ // sea back
+ const wave=(c,o,amp,k)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=10)ctx.lineTo(x,sy+o+Math.sin(x/38+t/k)*amp);ctx.lineTo(W,H);ctx.fill()};
+ wave("#0d2a35",0,3,600);
+ if(ship){ship.x+=ship.v;const sx=ship.x,sh=sy+6+Math.sin(t/500)*2;ship.y=sh;ctx.fillStyle="#2b1d14";ctx.beginPath();ctx.moveTo(sx-20,sh-8);ctx.lineTo(sx+20,sh-8);ctx.lineTo(sx+13,sh+2);ctx.lineTo(sx-13,sh+2);ctx.fill();ctx.fillStyle="#d8d2bc";ctx.beginPath();ctx.moveTo(sx,sh-34);ctx.lineTo(sx+14,sh-10);ctx.lineTo(sx,sh-10);ctx.fill();ctx.fillStyle="#e2aa4a";ctx.beginPath();ctx.arc(sx-18,sh-9,2.5,0,7);ctx.fill();
+  ctx.strokeStyle="#e2aa4a";ctx.globalAlpha=.5+.4*Math.sin(t/200);ctx.beginPath();ctx.arc(sx,sh-14,34,0,7);ctx.stroke();ctx.globalAlpha=1;
+  if(ship.x>W+50||ship.x<-50)ship=null}
+ // island + tower
+ ctx.fillStyle="#0a1a20";ctx.beginPath();ctx.ellipse(lx,by+4,tw*2,H*.06,0,Math.PI,0);ctx.fill();
+ const bw=tw*.9,tw2=tw*.55;
+ for(let i=0;i<6;i++){const y0=by-(by-top)*i/6,y1=by-(by-top)*(i+1)/6,a0=bw+(tw2-bw)*i/6,a1=bw+(tw2-bw)*(i+1)/6;ctx.fillStyle=i%2?"#c2563f":"#e9f0ea";ctx.beginPath();ctx.moveTo(lx-a0/2,y0);ctx.lineTo(lx+a0/2,y0);ctx.lineTo(lx+a1/2,y1);ctx.lineTo(lx-a1/2,y1);ctx.fill()}
+ ctx.fillStyle="#3a2a1a";ctx.fillRect(lx-tw2*.8,top-5,tw2*1.6,5);
+ ctx.fillStyle="#1b2b33";ctx.beginPath();ctx.moveTo(lx-tw2*.6,top-5-H*.05);ctx.lineTo(lx,top-5-H*.1);ctx.lineTo(lx+tw2*.6,top-5-H*.05);ctx.lineTo(lx+tw2*.6,top-5);ctx.lineTo(lx-tw2*.6,top-5);ctx.fill();
+ const gr=ctx.createRadialGradient(lx,top-H*.03,2,lx,top-H*.03,H*(.07+.1*lvl+.06*flash));gr.addColorStop(0,"rgba(255,230,150,1)");gr.addColorStop(1,"rgba(255,200,80,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,top-H*.03,H*.25,0,7);ctx.fill();
+ wave("#0f3340",8,4,450);wave("#0a2530",20,5,350);
+ flash*=.9;
+ parts=parts.filter(p=>(p.t+=.016)<1.1);ctx.font="600 15px DM Sans,sans-serif";ctx.textAlign="center";
+ parts.forEach(p=>{ctx.globalAlpha=1-p.t/1.1;ctx.fillStyle="#ffd98a";ctx.fillText(p.s,p.x,p.y-p.t*50)});ctx.globalAlpha=1}
+let last=performance.now(),acc=0,sv=0;
+function loop(n){const dt=Math.min((n-last)/1000,.5);last=n;
+ if(S.chap>=0&&!modal){gain(cps()*dt);shipT-=dt;if(shipT<=0&&!ship){const d=Math.random()<.5;ship={x:d?-40:W+40,v:(d?1:-1)*(.5+Math.random()*.3),y:0};shipT=18+Math.random()*18;toast("Un navire dans la brume : touche-le pour le guider !")}}
+ draw(n);acc+=dt;sv+=dt;
+ if(acc>.25){acc=0;ui();if(!modal&&S.chap<CH.length-1&&S.tot>=CH[S.chap+1].at)showCh(S.chap+1)}
+ if(sv>5){sv=0;save()}
+ requestAnimationFrame(loop)}
+addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+const fsb=$("fs"),de=document.documentElement;
+if(de.requestFullscreen){fsb.style.display="block";fsb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await de.requestFullscreen({navigationUI:"hide"});try{await screen.orientation.lock("portrait")}catch(e){}}}catch(e){toast("Plein écran indisponible ici")}};document.addEventListener("fullscreenchange",()=>{fsb.textContent=document.fullscreenElement?"Quitter":"Plein écran";setTimeout(size,200)})}
+let wl;async function keepOn(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
+addEventListener("pointerdown",keepOn,{once:true});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wl)keepOn()});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+render();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
