@@ -63,7 +63,7 @@ nav button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
 <script>
 const G=[["Veilleur","Surveille la flamme",15,0.2],["Lampiste","Entretient les mèches",100,1.5],["Miroir de cuivre","Renvoie la lueur au large",1100,10],["Cristal d’aube","Capte les premiers rayons",12000,70],["Phare jumeau","Une seconde tour sur la falaise",130000,480],["Veilleuse des abysses","Une lanterne qui brille sous l’eau",1.4e6,3200],["Étoile captive","Une étoile apprivoisée",2e7,22000]];
 const U=[["Verre taillé","Toucher ×2",100,"tap",2],["Huile de baleine","Veilleurs ×2",500,"g0",2],["Mèches tressées","Lampistes ×2",3000,"g1",2],["Lentille de Fresnel","Toucher ×3",15000,"tap",3],["Polissage","Miroirs ×2",40000,"g2",2],["Carte des étoiles","Tout +50 %",250000,"all",1.5],["Prisme d’aube","Cristaux ×2",600000,"g3",2],["Veille éternelle","Tout ×2",5e6,"all",2],["Lanternes marines","Veilleuses ×2",1.5e7,"g5",2],["Pacte stellaire","Tout ×3",1e8,"all",3],["Lentille jumelée","Affûter la lentille : +2 au lieu de +1",2e7,"lens",2]];
-const lv=()=>Math.max(0,Math.floor(Math.log10(S.spent+10)*3)-3);
+const lv=()=>Math.max(0,Math.floor(Math.log10(S.spent+10)*1.8)-2);
 const NM=["Sentinelle","Armada","Comète","Aurore","Nébuleuse","Constellation","Galaxie"];
 function ensureG(m){while(G.length<=m){const k=G.length,q=G[k-1];G.push([NM[(k-7)%7]+(k>13?" "+(Math.floor((k-7)/7)+1):""),"Source de lumière de rang "+(k+1),Math.ceil(q[2]*13),q[3]*7.5])}}
 const CH=[
@@ -81,11 +81,11 @@ const $=id=>document.getElementById(id);
 const fmt=n=>{if(n>=1e15)return n.toExponential(2).replace(".",",").replace("e+"," e");if(n<1000)return n<10?n.toFixed(1).replace(".",","):Math.floor(n)+"";const s=["k","M","Md","B","Bd"];let i=-1;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:1).replace(".",",")+" "+s[i]};
 const PREM=false;
 let fz=0,st=null,stT=30,chg=0;
-const all=()=>.5*(1+.1*S.stars+.05*S.ach.length)*(fz>0?(PREM?3:2):1)*S.pm*S.u.reduce((a,i)=>U[i][3]=="all"?a*U[i][4]:a,1);
+const all=()=>.3*(1+.05*S.stars+.05*S.ach.length)*(fz>0?(PREM?3:2):1)*S.pm*S.u.reduce((a,i)=>U[i][3]=="all"?a*U[i][4]:a,1);
 const gm=i=>S.u.reduce((a,j)=>U[j][3]=="g"+i?a*U[j][4]:a,1);
 const cps=()=>S.g.reduce((a,n,i)=>a+n*G[i][3]*gm(i),0)*all();
-const tapP=()=>(1+S.lens*(S.u.includes(10)?2:1)+cps()*.02)*S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*all();
-const gc=i=>Math.ceil(G[i][2]*1.18**(S.g[i]||0));
+const tapP=()=>(1+S.lens*(S.u.includes(10)?2:1)+cps()*.01)*S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*all();
+const gc=i=>Math.ceil(G[i][2]*1.22**(S.g[i]||0));
 const lc=()=>Math.ceil(25*1.5**S.lens);
 function save(){S.t=Date.now();try{localStorage.setItem("phare1",JSON.stringify(S))}catch(e){}}
 function toast(m){const t=$("toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600)}
@@ -97,7 +97,7 @@ var OFF=null;
 {const d=new Date().toDateString();if(S.chap>=0&&S.daily!==d){const y=new Date(Date.now()-864e5).toDateString();S.streak=S.daily===y?S.streak+1:1;S.daily=d;const a=(cps()*300+100)*Math.min(S.streak,7);gain(a);setTimeout(()=>toast("🎁 Cadeau du jour (série "+S.streak+") : +"+fmt(a)),3200)}}
 const T=()=>S.g.reduce((a,b)=>a+b);
 const ACH=[["Première flamme","Recueillir de la lumière",()=>S.tot>0],["Cent lueurs","1 k de lumière totale",()=>S.tot>=1e3],["Phare vivant","10 aides recrutés",()=>T()>=10],["Équipage fidèle","50 aides recrutés",()=>T()>=50],["Ange gardien","Sauver 3 navires",()=>S.ships>=3],["Veilleur de nuit","Sauver 10 navires",()=>S.ships>=10],["Étoile filante","Attraper une étoile filante",()=>S.star>=1],["Chasseur d’étoiles","Attraper 5 étoiles filantes",()=>S.star>=5],["Million de lueurs","1 M de lumière totale",()=>S.tot>=1e6],["Renaissance","Obtenir une étoile d’aube",()=>S.stars>=1],["Légende de la baie","1 Md de lumière totale",()=>S.tot>=1e9]];
-function chk(){const v=lv()+S.u.length;if(v>(S.vl||0)){S.vl=v;flash=1;toast("✨ Nouveau visuel débloqué ! (décor "+v+")");vib([20,30,20]);tone(660,.4,.1)}ACH.forEach((a,i)=>{if(!S.ach.includes(i)&&a[2]()){S.ach.push(i);toast("🏆 Succès : "+a[0]+" (+5 % de production)");vib([30,40,30]);tone(880,.5,.1);if(tab==2)render()}})}
+function chk(){const v=vcount();if(v>(S.vl||0)){S.vl=v;flash=1;toast("✨ Nouveau visuel débloqué !");vib([20,30,20]);tone(660,.4,.1)}ACH.forEach((a,i)=>{if(!S.ach.includes(i)&&a[2]()){S.ach.push(i);toast("🏆 Succès : "+a[0]+" (+5 % de production)");vib([30,40,30]);tone(880,.5,.1);if(tab==2)render()}})}
 // audio
 let AC,amb;
 function ac(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}return AC}
@@ -111,7 +111,12 @@ function imp(){const c=prompt("Colle ton code de sauvegarde :");if(!c)return toa
 const more=()=>`<h2>Plus</h2><div class="row"><div class="t"><b>Son</b><small>Ambiance marine et sons de lumière</small></div><button onclick="snd()">${S.snd?"Activé":"Coupé"}</button></div><div class="row"><div class="t"><b>Partager le jeu</b><small>Invite tes amis à veiller sur la baie</small></div><button onclick="share()">Partager</button></div><div class="row"><div class="t"><b>Exporter la sauvegarde</b><small>Copie ton code de progression</small></div><button onclick="exp()">Copier</button></div><div class="row"><div class="t"><b>Importer une sauvegarde</b><small>Colle un code copié</small></div><button onclick="imp()">Coller</button></div><p style="color:var(--mute)">Série de connexion : ${S.streak} jour(s). Reviens chaque jour pour un cadeau plus gros !</p>`;
 const SK=[["#050b12","#17404c"],["#070d1a","#1b3350"],["#0c0b1e","#3a2c5c"],["#08141a","#1f5a5a"],["#160d1e","#6a3250"],["#1b1020","#c4743a"]];
 const TW=[["#6b5a4a","#8a7a68"],["#a04a3a","#d9d0c0"],["#c2563f","#e9f0ea"],["#2f5f9a","#e9f0ea"],["#c8962e","#f1ead6"],["#d4a93a","#fff3c4"]];
-S.vl=lv()+S.u.length;
+const VN=["Cabane","Bateau amarré","Bouées","Collines","Lumières du village","Mouettes","Ponton","Voilier","Aurore","Baleine","Phare lointain","Village","Ville","Lanternes volantes","Lucioles","Halo lunaire","Arc-en-ciel","Méduses","Mer scintillante","Montgolfières","Feux d’artifice","Pluie d’étoiles","Dauphins","Pont lumineux","Comète géante","Nuages dorés","Serpent des mers","Cité de cristal"];
+const okv=i=>i<19||S.stars>=Math.ceil((i-18)/2);
+const nextV=()=>{const o=[];for(let j=lv();j<VN.length&&o.length<2;j++)if(okv(j))o.push(`<small>🔒 ${VN[j]} · encore ${fmt(Math.max(0,10**((j+3)/1.8)-10-S.spent))}</small>`);if(!o.length)o.push("<small>🌅 De nouveaux visuels t’attendent après ta prochaine renaissance</small>");return o.join("<br>")};
+const vcount=()=>VN.filter((_,j)=>lv()>j&&okv(j)).length+S.u.filter(i=>i<10).length;
+S.vl=vcount();
+function chest(){if(Date.now()<(S.chest||0))return;const a=Math.max(200,cps()*1800);gain(a);S.chest=Date.now()+3*36e5;chg=1;flash=1;vib([30,40,30,40]);tone(660,.4,.1);setTimeout(()=>tone(880,.5,.1),120);setTimeout(()=>tone(1175,.7,.1),260);toast("🎁 Coffre des marées : +"+fmt(a));save();ui()}
 function showOff(){modal=true;const f=x=>{x=Math.floor(x/60);return x>=60?Math.floor(x/60)+" h "+x%60+" min":x+" min"};$("mc").innerHTML=`<h2>Bon retour !</h2><p>Tu étais parti ${f(OFF.raw)}.</p><p>Lumière récoltée pendant ton absence : <b style="color:var(--brass)">${fmt(OFF.a)}</b></p>${OFF.pr>OFF.a*1.01?`<p style="color:var(--mute)">Avec la version payante (8 h de récolte au lieu de 2 h), tu aurais récolté <b>${fmt(OFF.pr)}</b>.</p>`:""}<button onclick="closeOff()">Continuer</button>`;$("modal").style.display="flex"}
 function closeOff(){modal=false;$("modal").style.display="none"}
 // tabs
@@ -121,23 +126,25 @@ function go(i){tab=i;render()}
 function render(){
  [...$("nav").children].forEach((b,i)=>b.className=i==tab?"on":"");
  let h="";
- if(tab==0){const mx=S.g.reduce((a,n,i)=>n>0?i:a,-1),P=T()+S.lens+S.u.length;ensureG(mx+2);h=`<p style="color:var(--mute);margin:0 0 8px">✨ Décor niveau ${lv()+S.u.length} · prochain visuel après ${fmt(Math.max(0,10**((lv()+4)/3)-10-S.spent))} de lumière dépensée</p>`+G.slice(0,mx+3).map((g,i)=>`<div class="row"><div class="n">${S.g[i]||0}</div><div class="t"><b>${g[0]}</b><small>${g[1]} · +${fmt(g[3]*gm(i)*all())}/s</small></div><button data-c="${gc(i)}" onclick="buy(${i})">${fmt(gc(i))}</button></div>`).join("")}
+ if(tab==0){const mx=S.g.reduce((a,n,i)=>n>0?i:a,-1),P=T()+S.lens+S.u.length;ensureG(mx+2);h=`<div class="row"><div class="t"><b>🎁 Coffre des marées</b><small id="cc"></small></div><button id="cb" onclick="chest()">Ouvrir</button></div><p style="color:var(--mute);margin:0 0 8px">✨ Visuels débloqués : ${vcount()}<br>${nextV()}</p>`+G.slice(0,mx+3).map((g,i)=>`<div class="row"><div class="n">${S.g[i]||0}</div><div class="t"><b>${g[0]}</b><small>${g[1]} · +${fmt(g[3]*gm(i)*all())}/s</small></div><button data-c="${gc(i)}" onclick="buy(${i})">${fmt(gc(i))}</button></div>`).join("")}
  if(tab==1){h=`<div class="row"><div class="n">${S.lens}</div><div class="t"><b>Affûter la lentille</b><small>+${S.u.includes(10)?2:1} de lumière par toucher</small></div><button data-c="${lc()}" onclick="lens()">${fmt(lc())}</button></div>`;
   const a=U.map((u,i)=>S.u.includes(i)||S.tot<u[2]*.25||(u[3]=="lens"&&S.lens<20)?"":`<div class="row"><div class="t"><b>${u[0]}</b><small>${u[1]}</small></div><button data-c="${u[2]}" onclick="up(${i})">${fmt(u[2])}</button></div>`).join("");
   h+=a||`<p style="color:var(--mute)">D’autres améliorations apparaîtront à mesure que ta lumière grandit.</p>`}
  if(tab==2){h=`<h2>Journal du gardien</h2>`+CH.map((c,i)=>i>S.chap?"":`<div class="log"><h3>${c.t}</h3><p>${c.x}</p>${c.c&&S.log[i]!=null?`<em>Ton choix : ${c.c[S.log[i]][0]}</em>`:""}</div>`).join("")+`<h2>Succès (${S.ach.length}/${ACH.length})</h2>`+ACH.map((a,i)=>`<div class="row" style="${S.ach.includes(i)?"":"opacity:.35"}"><div class="t"><b>${S.ach.includes(i)?"🏆":"🔒"} ${a[0]}</b><small>${a[1]}</small></div></div>`).join("")+`<p style="color:var(--mute)">Navires guidés : ${S.ships} · Lumière totale : ${fmt(S.tot)}</p>`}
  if(tab==3){const n=Math.floor(Math.pow(S.run/5e9,.4));
-  h=`<h2>L’Aube</h2><p>Quand ta lumière a traversé l’horizon, tu peux faire renaître l’aube. Tout repart de zéro, mais chaque étoile d’aube donne +10 % à toute ta production, pour toujours. Ton histoire reste gravée.</p><p>Étoiles possédées : <b style="color:var(--brass)">${S.stars}</b></p>`+(S.chap>=5?`<button style="width:100%;${n<1?"opacity:.4":""}" onclick="dawn(${n})">Faire renaître l’aube : +${n} étoile${n>1?"s":""}</button><p style="color:var(--mute);margin-top:10px">Première étoile à 5 Md de lumière gagnée dans cette vie. Prochaine étoile à ${fmt(5e9*Math.pow(n+1,2.5))} (actuellement : ${fmt(S.run)}).</p>`:`<p style="color:var(--mute)">Débloqué à la fin du dernier chapitre (3 M de lumière).</p>`)}
+  h=`<h2>L’Aube</h2><p>Quand ta lumière a traversé l’horizon, tu peux faire renaître l’aube. Tout repart de zéro, mais chaque étoile d’aube donne +5 % à toute ta production, pour toujours. Ton histoire reste gravée.</p><p>Étoiles possédées : <b style="color:var(--brass)">${S.stars}</b></p>`+(S.chap>=5?`<button style="width:100%;${n<1?"opacity:.4":""}" onclick="dawn(${n})">Faire renaître l’aube : +${n} étoile${n>1?"s":""}</button><p style="color:var(--mute);margin-top:10px">Première étoile à 5 Md de lumière gagnée dans cette vie. Prochaine étoile à ${fmt(5e9*Math.pow(n+1,2.5))} (actuellement : ${fmt(S.run)}).</p>`:`<p style="color:var(--mute)">Débloqué à la fin du dernier chapitre (3 M de lumière).</p>`)}
  if(tab==4)h=more();
  $("panel").innerHTML=h;ui()}
 function ui(){
  $("light").textContent=fmt(S.l);$("cps").textContent=fmt(cps())+" lumière/s · "+fmt(tapP())+" par toucher"+(fz>0?" · ✦ ×"+(PREM?3:2)+" "+Math.ceil(fz)+"s":"");
  $("stars").textContent=S.stars?"✦ ".repeat(Math.min(S.stars,8))+(S.stars>8?"+"+(S.stars-8):""):"";
+ {const cc=$("cc");if(cc){const w=(S.chest||0)-Date.now();cc.textContent=w>0?"Prêt dans "+Math.floor(w/36e5)+" h "+Math.floor(w%36e5/6e4)+" min":"Prêt ! Récompense : 30 min de production";$("cb").classList.toggle("off",w>0)}}
  document.querySelectorAll("[data-c]").forEach(b=>b.parentNode.classList.toggle("off",S.l<+b.dataset.c))}
 function buy(i){const c=gc(i);if(S.l<c)return;S.l-=c;S.spent+=c;S.g[i]=(S.g[i]||0)+1;vib(8);render()}
 function lens(){const c=lc();if(S.l<c)return;S.l-=c;S.spent+=c;S.lens++;vib(8);render()}
 function up(i){if(S.l<U[i][2])return;S.l-=U[i][2];S.spent+=U[i][2];S.u.push(i);vib(15);render()}
-function dawn(n){if(n<1||!confirm("Tout recommencer avec +"+n+" étoile(s) d’aube ?"))return;S.stars+=n;S.l=0;S.run=0;S.g=G.map(()=>0);S.u=[];S.lens=0;S.spent=0;S.vl=0;save();render();toast("Un nouveau phare s’élève ailleurs sur la côte ✦")}
+function dawn(n){if(n<1)return;modal=true;$("mc").innerHTML=`<h2>Faire renaître l’aube ?</h2><p>Tout repart de zéro : lumière, aides et améliorations. Tu gagnes <b style="color:var(--brass)">+${n} étoile${n>1?"s":""} d’aube</b> (+${5*n} % de production pour toujours) et un nouveau phare s’élève ailleurs sur la côte.</p><button onclick="dawnGo(${n})">✦ Renaître</button><button onclick="closeOff()">Pas maintenant</button>`;$("modal").style.display="flex"}
+function dawnGo(n){closeOff();S.stars+=n;S.l=0;S.run=0;S.g=G.map(()=>0);S.u=[];S.lens=0;S.spent=0;S.vl=0;save();render();toast("Un nouveau phare s’élève ailleurs sur la côte ✦")}
 function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 // chapters
 let modal=false;
@@ -160,9 +167,11 @@ function draw(t){
  stars.forEach(s=>{ctx.globalAlpha=.4+.5*Math.sin(t/700+s[2]);ctx.fillStyle="#fff";ctx.fillRect(s[0]*W,s[1]*H,1.6,1.6)});ctx.globalAlpha=1;
  if(st){st.x+=st.vx;st.y+=st.vy;const g2=ctx.createLinearGradient(st.x,st.y,st.x-st.vx*40,st.y-st.vy*40);g2.addColorStop(0,"#fff");g2.addColorStop(1,"rgba(255,230,150,0)");ctx.strokeStyle=g2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(st.x,st.y);ctx.lineTo(st.x-st.vx*40,st.y-st.vy*40);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(st.x,st.y,5+Math.sin(t/80)*1.5,0,7);ctx.fill();if(st.x<-60||st.y>H)st=null}
  ctx.fillStyle="#f3ecd0";ctx.beginPath();ctx.arc(W*.16,H*.2,H*.06,0,7);ctx.fill();ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(W*.16,H*.2,H*.11,0,7);ctx.fill();ctx.globalAlpha=1;
- const lx=W*[.72,.28,.5,.82,.18,.62][sd%6],top=H*(.36-.012*c),by=H*.8,tw=H*(.1+.012*(sd%3));
- const sw=Math.sin(t/1200)*.3,al=(.1+.28*lvl)*chg*1.8;
- [Math.PI+sw,sw,...[...Array(Math.min(4,P/20|0))].map((_,k)=>(k%2?0:Math.PI)-(k+1)*.13+sw*.6)].forEach(a=>{const L=W*1.1,gr=ctx.createLinearGradient(lx,top,lx+Math.cos(a)*L,top+Math.sin(a)*L);gr.addColorStop(0,`rgba(255,214,120,${al})`);gr.addColorStop(1,"rgba(255,214,120,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(lx,top);ctx.lineTo(lx+Math.cos(a-.09)*L,top+Math.sin(a-.09)*L);ctx.lineTo(lx+Math.cos(a+.09)*L,top+Math.sin(a+.09)*L);ctx.fill()});
+ const lx=W*[.72,.28,.5,.82,.18,.62][sd%6],top=H*(.36-.012*c),by=H*.8,tw=H*(.1+.012*(sd%3)),ly=top-5-H*.025;
+ const al=(.18+.3*lvl)*chg*2,nb=1;
+ const beam=(dir,len,dp)=>{if(len<8)return;const br=.55+.45*dp,ex=lx+dir*len,ey=ly,sp=H*.012+len*.06,g4=ctx.createLinearGradient(lx,ly,ex,ey);g4.addColorStop(0,`rgba(255,238,180,${Math.min(1,al*br*1.8)})`);g4.addColorStop(.45,`rgba(255,214,120,${al*br*.7})`);g4.addColorStop(1,"rgba(255,214,120,0)");ctx.fillStyle=g4;ctx.beginPath();ctx.moveTo(lx,ly-2);ctx.lineTo(ex,ey-sp);ctx.lineTo(ex,ey+sp);ctx.lineTo(lx,ly+2);ctx.fill()};
+ let fl=0;for(let m=0;m<nb;m++){const q=t/1700+m*Math.PI/nb,cs=Math.cos(q),sn=Math.sin(q),Lb=W*1.15*Math.abs(cs);beam(1,Lb,cs>0?sn:-sn);beam(-1,Lb,cs>0?-sn:sn);fl+=Math.pow(Math.abs(sn),10)}
+ if(fl>.02){const fg=ctx.createRadialGradient(lx,ly,1,lx,ly,H*.16);fg.addColorStop(0,`rgba(255,244,200,${Math.min(.9,.7*fl*chg)})`);fg.addColorStop(1,"rgba(255,220,130,0)");ctx.fillStyle=fg;ctx.beginPath();ctx.arc(lx,ly,H*.16,0,7);ctx.fill();const fa=Math.min(1,fl*chg);if(fa>.05){ctx.strokeStyle=`rgba(255,246,210,${.7*fa})`;ctx.lineWidth=1.5;ctx.beginPath();const rl=H*.12*fa;ctx.moveTo(lx-rl,ly);ctx.lineTo(lx+rl,ly);ctx.moveTo(lx,ly-rl*.8);ctx.lineTo(lx,ly+rl*.8);ctx.moveTo(lx-rl*.6,ly-rl*.6);ctx.lineTo(lx+rl*.6,ly+rl*.6);ctx.moveTo(lx+rl*.6,ly-rl*.6);ctx.lineTo(lx-rl*.6,ly+rl*.6);ctx.stroke();ctx.fillStyle=`rgba(255,255,255,${.9*fa})`;ctx.beginPath();ctx.arc(lx,ly,2+4*fa,0,7);ctx.fill()}}
  // sea back
  const wave=(c,o,amp,k)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=10)ctx.lineTo(x,sy+o+Math.sin(x/38+t/k)*amp);ctx.lineTo(W,H);ctx.fill()};
  wave("#0d2a35",0,3,600);
@@ -174,11 +183,12 @@ function draw(t){
  const bw=tw*.9,tw2=tw*.55;
  for(let i=0;i<6;i++){const y0=by-(by-top)*i/6,y1=by-(by-top)*(i+1)/6,a0=bw+(tw2-bw)*i/6,a1=bw+(tw2-bw)*(i+1)/6;ctx.fillStyle=i%2?TW[(c+sd)%6][0]:TW[(c+sd)%6][1];ctx.beginPath();ctx.moveTo(lx-a0/2,y0);ctx.lineTo(lx+a0/2,y0);ctx.lineTo(lx+a1/2,y1);ctx.lineTo(lx-a1/2,y1);ctx.fill()}
  ctx.fillStyle="#3a2a1a";ctx.fillRect(lx-tw2*.8,top-5,tw2*1.6,5);
- ctx.fillStyle="#1b2b33";ctx.beginPath();ctx.moveTo(lx-tw2*.6,top-5-H*.05);ctx.lineTo(lx,top-5-H*.1);ctx.lineTo(lx+tw2*.6,top-5-H*.05);ctx.lineTo(lx+tw2*.6,top-5);ctx.lineTo(lx-tw2*.6,top-5);ctx.fill();
- const gr=ctx.createRadialGradient(lx,top-H*.03,2,lx,top-H*.03,H*(.02+(.05+.1*lvl)*chg+.05*flash));gr.addColorStop(0,"rgba(255,230,150,1)");gr.addColorStop(1,"rgba(255,200,80,0)");ctx.globalAlpha=Math.min(1,.05+chg+flash*.5);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,top-H*.03,H*.25,0,7);ctx.fill();ctx.globalAlpha=1;
+ {const cw=tw2*1.1,cy=top-5-H*.05,hh=H*.05,gl=Math.min(1,.15+chg*.85+flash*.3),rf=TW[(c+sd)%6][0];ctx.fillStyle=`rgba(255,210,120,${.1+.7*gl})`;ctx.fillRect(lx-cw/2,cy,cw,hh);ctx.fillStyle="#2b1d14";ctx.fillRect(lx-cw/2,cy,2.5,hh);ctx.fillRect(lx+cw/2-2.5,cy,2.5,hh);ctx.fillRect(lx-1,cy,2,hh);ctx.fillStyle=rf;ctx.beginPath();ctx.ellipse(lx,cy,cw*.62,H*.04,0,Math.PI,0);ctx.fill();ctx.fillRect(lx-1,cy-H*.058,2,H*.022);ctx.beginPath();ctx.arc(lx,cy-H*.06,2.5,0,7);ctx.fill();ctx.fillStyle="#2b1d14";for(let q=0;q<=6;q++)ctx.fillRect(lx-tw2*.8+q*tw2*1.6/6-.7,top-5-H*.014,1.5,H*.014)}
+ const gr=ctx.createRadialGradient(lx,ly,2,lx,ly,tw*10*(.02+(.05+.1*lvl)*chg+.05*flash));gr.addColorStop(0,"rgba(255,230,150,1)");gr.addColorStop(1,"rgba(255,200,80,0)");ctx.globalAlpha=Math.min(1,.05+chg+flash*.5);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,ly,H*.25,0,7);ctx.fill();ctx.globalAlpha=1;
  const LV=lv(),d=lx<W/2?1:-1,X=k=>lx+d*k*tw,rn=k=>(k*53+sd*31)%97/97;
  const F=(o,x,y,w,h)=>{ctx.fillStyle=o;ctx.fillRect(x,y,w,h)},C=(o,x,y,q)=>{ctx.fillStyle=o;ctx.beginPath();ctx.arc(x,y,q,0,7);ctx.fill()};
  for(let k=0;k<14;k++){ctx.fillStyle=`rgba(255,214,120,${.3*lvl*chg*(1-k/14)})`;ctx.fillRect(lx-(14-k)*1.6+Math.sin(t/300+k)*4,sy+4+k*H*.013,(14-k)*3.2,2)}
+ for(let k=0;k<16;k++){ctx.globalAlpha=.3;C("#7fe3f0",rn(k+40)*W+Math.sin(t/700+k)*6,H-((t/50+k*43)%(H-sy-20)),1.6)}ctx.globalAlpha=1;
  const E=[
  ()=>{const x=X(1.3);F("#2b1d14",x-H*.035,by-H*.05,H*.07,H*.05);ctx.fillStyle="#5a2e22";ctx.beginPath();ctx.moveTo(x-H*.045,by-H*.05);ctx.lineTo(x,by-H*.085);ctx.lineTo(x+H*.045,by-H*.05);ctx.fill();F("#ffd98a",x-H*.009,by-H*.038,H*.018,H*.02)},
  ()=>{const x=X(-2.2),y=sy+16+Math.sin(t/600)*2;F("#3b2a1c",x-16,y-6,32,7);F("#e2aa4a",x-1,y-18,2,12)},
@@ -202,20 +212,30 @@ function draw(t){
  const hill=x=>H*.025*(1+.6*Math.sin(x/70+sd)+.4*Math.sin(x/23+sd*2));
  E[3]=()=>{ctx.fillStyle="#0a1c24";ctx.beginPath();ctx.moveTo(0,sy+4);for(let x=0;x<=W;x+=8)ctx.lineTo(x,sy-hill(x));ctx.lineTo(W,sy+4);ctx.fill()};
  E[4]=()=>{ctx.fillStyle="#ffd98a";for(let k=0;k<Math.min(70,20+LV);k++){const x=rn(k)*W;ctx.globalAlpha=.5+.4*Math.sin(t/500+k);ctx.fillRect(x,sy-hill(x)*.5-1,2,2)}ctx.globalAlpha=1};
- E[11]=()=>{for(let k=0;k<10;k++){const x=W*(.04+.095*k)+rn(k)*10,h=7+rn(k+3)*8,b=sy-hill(x)*.6+2;F("#0d2029",x,b-h,12,h);F(Math.sin(t/900+k)>-.3?"#ffd98a":"#1b3a46",x+4,b-h+3,3,3);ctx.fillStyle="#1d3b48";ctx.beginPath();ctx.moveTo(x-1,b-h);ctx.lineTo(x+6,b-h-5);ctx.lineTo(x+13,b-h);ctx.fill()}};
- E[12]=()=>{for(let k=0;k<16;k++){const w=W/16,h=12+rn(k+4)*26,x=k*w;F("#0c1a22",x,sy-h+2,w-1,h);for(let j=0;j<h/6-1;j++)for(let m=0;m<2;m++)if(rn(k*7+j*3+m)>.4)F("#ffd98a",x+3+m*(w/2-1),sy-h+6+j*6,2,2)}};
+ E[11]=()=>{for(let k=0;k<10;k++){const x=W*(.04+.095*k)+rn(k)*10,h=7+rn(k+3)*8,b=sy-hill(x)*.6+2;if(Math.abs(x-lx)<tw)continue;F("#0d2029",x,b-h,12,h);F(Math.sin(t/900+k)>-.3?"#ffd98a":"#1b3a46",x+4,b-h+3,3,3);ctx.fillStyle="#1d3b48";ctx.beginPath();ctx.moveTo(x-1,b-h);ctx.lineTo(x+6,b-h-5);ctx.lineTo(x+13,b-h);ctx.fill()}};
+ E[12]=()=>{for(let k=0;k<16;k++){const w=W/16,h=12+rn(k+4)*26,x=k*w;if(Math.abs(x+w/2-lx)<tw*.95)continue;F("#0c1a22",x,sy-h+2,w-1,h);for(let j=0;j<h/6-1;j++)for(let m=0;m<2;m++)if(rn(k*7+j*3+m)>.4)F("#ffd98a",x+3+m*(w/2-1),sy-h+6+j*6,2,2)}};
+ E.push(
+ ()=>{for(let k=0;k<2;k++){const x=((t/90+k*200)%(W+80))-40,y=H*(.3+.12*k)+Math.sin(t/900+k)*8;C(["#c2563f","#e2aa4a"][k],x,y,12);F("#5a3a22",x-3,y+12,6,5)}},
+ ()=>{const ph=t%4000/4000,x=W*(.2+.6*rn(Math.floor(t/4000))),y=H*.25;if(ph<.6)for(let k=0;k<14;k++){const a=k/14*6.283,q=ph*90;C(`hsla(${(k*25+t/10)%360},90%,65%,${1-ph/.6})`,x+Math.cos(a)*q,y+Math.sin(a)*q+ph*20,2)}},
+ ()=>{for(let k=0;k<4;k++){const u=(t/1500+k*.27)%1,x=W*(1.1-u*1.2)-k*40,y=H*(.02+u*.35)+k*30;ctx.strokeStyle=`rgba(255,240,200,${.6*(1-u)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+22,y-12);ctx.stroke()}},
+ ()=>{const ph=t%7000/7000;if(ph<.25){const u=ph/.25,x=W*(.2+.5*rn(3))+u*70,y=sy+30-Math.sin(u*Math.PI)*30;ctx.fillStyle="#2a5566";ctx.beginPath();ctx.ellipse(x,y,12,4,-.5+u,0,7);ctx.fill()}},
+ ()=>{ctx.strokeStyle="#0a1c24";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,sy-6);ctx.quadraticCurveTo(W/2,sy-46,W,sy-6);ctx.stroke();for(let k=1;k<12;k++){const u=k/12,y=(1-u)*(1-u)*(sy-6)+2*u*(1-u)*(sy-46)+u*u*(sy-6);F("#ffd98a",u*W-1,y,2,2)}},
+ ()=>{const u=(t/6000)%1,x=W*(1-u*1.3),y=H*(.05+u*.25),g3=ctx.createLinearGradient(x,y,x+90,y-50);g3.addColorStop(0,"rgba(180,220,255,.8)");g3.addColorStop(1,"rgba(180,220,255,0)");ctx.strokeStyle=g3;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+90,y-50);ctx.stroke();C("#fff",x,y,5)},
+ ()=>{ctx.fillStyle="rgba(255,235,200,.12)";for(let k=0;k<3;k++){const x=((t/120+k*160)%(W+120))-60,y=H*(.14+.1*k);ctx.beginPath();ctx.ellipse(x,y,50,10,0,0,7);ctx.ellipse(x+25,y-6,30,9,0,0,7);ctx.fill()}},
+ ()=>{for(let k=0;k<8;k++)C("rgba(90,255,200,.5)",W*.2+((t/20+k*14)%(W*.6)),sy+70+Math.sin(t/400+k)*10,5-k*.3)},
+ ()=>{for(let k=0;k<5;k++){const x=W*(d>0?.55:.08)+k*W*.07,h=18+rn(k)*22;ctx.fillStyle=`hsla(${190+k*20},80%,70%,.5)`;ctx.beginPath();ctx.moveTo(x-6,sy);ctx.lineTo(x,sy-h);ctx.lineTo(x+6,sy);ctx.fill()}});
  const em=[
- ()=>{for(let k=0;k<5;k++)C(`hsla(${k*70},90%,65%,.8)`,lx+Math.cos(t/500+k)*tw*.5,top-H*.03+Math.sin(t/500+k)*tw*.5,2)},
- ()=>C("rgba(255,150,40,.12)",lx,top-H*.03,H*.14),
- ()=>{for(let k=0;k<6;k++)C("#ffb040",lx+Math.sin(t/300+k*2)*8,top-H*.06-((t/20+k*30)%(H*.2)),1.6)},
- ()=>{ctx.lineWidth=1.5;for(let k=1;k<4;k++){ctx.strokeStyle=`rgba(255,230,150,${.3/k})`;ctx.beginPath();ctx.arc(lx,top-H*.03,H*.05*k+Math.sin(t/400)*2,0,7);ctx.stroke()}},
+ ()=>{for(let k=0;k<5;k++)C(`hsla(${k*70},90%,65%,.8)`,lx+Math.cos(t/500+k)*tw*.5,ly+Math.sin(t/500+k)*tw*.5,2)},
+ ()=>C("rgba(255,150,40,.12)",lx,ly,H*.14),
+ ()=>{for(let k=0;k<6;k++)C("#ffb040",lx+Math.sin(t/300+k*2)*8,ly-H*.03-((t/20+k*30)%(H*.2)),1.6)},
+ ()=>{ctx.lineWidth=1.5;for(let k=1;k<4;k++){ctx.strokeStyle=`rgba(255,230,150,${.3/k})`;ctx.beginPath();ctx.arc(lx,ly,H*.05*k+Math.sin(t/400)*2,0,7);ctx.stroke()}},
  ()=>{for(let k=0;k<4;k++){ctx.globalAlpha=Math.max(0,Math.sin(t/250+k*1.7));F("#fff",lx-tw*.3+rn(k)*tw*.6,top+rn(k+5)*(by-top),2,6)}ctx.globalAlpha=1},
  ()=>{ctx.strokeStyle="rgba(200,220,255,.35)";ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<6;k++){const x=W*(.1+.14*k),y=H*(.08+.1*rn(k));k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()},
- ()=>C(`hsla(${t/20%360},90%,60%,.12)`,lx,top-H*.03,H*.2),
- ()=>{ctx.strokeStyle="rgba(226,170,74,.5)";ctx.lineWidth=3;ctx.beginPath();ctx.arc(lx,top-H*.03,H*.18+Math.sin(t/500)*3,0,7);ctx.stroke()},
+ ()=>C(`hsla(${t/20%360},90%,60%,.12)`,lx,ly,H*.2),
+ ()=>{ctx.strokeStyle="rgba(226,170,74,.5)";ctx.lineWidth=3;ctx.beginPath();ctx.arc(lx,ly,H*.18+Math.sin(t/500)*3,0,7);ctx.stroke()},
  ()=>{for(let k=0;k<5;k++)C("rgba(120,255,230,.5)",W*(.1+.2*k),sy+60+Math.sin(t/600+k)*4,3)},
- ()=>{const y=top-H*.2;C("#fff",lx,y,3+Math.sin(t/200)*1.5);ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(lx-14,y);ctx.lineTo(lx+14,y);ctx.moveTo(lx,y-14);ctx.lineTo(lx,y+14);ctx.stroke()}];
- E.forEach((f,i)=>{if(LV>i)f()});em.forEach((f,k)=>{if(S.u.includes(k)){ctx.globalAlpha=[4,5,8].includes(k)?1:Math.min(1,chg+flash*.5);f();ctx.globalAlpha=1}});
+ ()=>{const y=ly-H*.17;C("#fff",lx,y,3+Math.sin(t/200)*1.5);ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(lx-14,y);ctx.lineTo(lx+14,y);ctx.moveTo(lx,y-14);ctx.lineTo(lx,y+14);ctx.stroke()}];
+ E.forEach((f,i)=>{if(LV>i&&okv(i))f()});em.forEach((f,k)=>{if(S.u.includes(k)){ctx.globalAlpha=[4,5,8].includes(k)?1:Math.min(1,chg+flash*.5);f();ctx.globalAlpha=1}});
  wave("#0f3340",8,4,450);wave("#0a2530",20,5,350);
  flash*=.9;
  parts=parts.filter(p=>(p.t+=.016)<1.1);ctx.font="600 15px DM Sans,sans-serif";ctx.textAlign="center";
