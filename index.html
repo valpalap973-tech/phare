@@ -152,12 +152,12 @@ cv.addEventListener("pointerdown",e=>{
  if(ship&&Math.abs(x-ship.x)<50&&Math.abs(y-ship.y+12)<50){const a=tapP()*10+cps()*10;gain(a);S.ships++;tone(660,.4,.1);setTimeout(()=>tone(880,.6,.1),150);parts.push({x:ship.x,y:ship.y-30,t:0,s:"Navire sauvé ! +"+fmt(a)});ship=null;vib([20,30,20]);return}
  const a=tapP();gain(a);flash=1;vib(6);tone(480+Math.random()*260,.25);parts.push({x:x+(Math.random()*30-15),y:y-10,t:0,s:"+"+fmt(a)});ui()});
 function draw(t){
- const c=Math.max(0,S.chap),P=lv()*2,lvl=.3+.7*(1-1/(1+P/20)),sy=H*.78;
+ const sd=S.stars,c=Math.max(0,S.chap),P=lv()*2,lvl=.3+.7*(1-1/(1+P/20)),sy=H*.78;
  let g=ctx.createLinearGradient(0,0,0,sy);g.addColorStop(0,SK[(c+sd*2)%6][0]);g.addColorStop(1,SK[(c+sd*2)%6][1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  stars.forEach(s=>{ctx.globalAlpha=.4+.5*Math.sin(t/700+s[2]);ctx.fillStyle="#fff";ctx.fillRect(s[0]*W,s[1]*H,1.6,1.6)});ctx.globalAlpha=1;
  if(st){st.x+=st.vx;st.y+=st.vy;const g2=ctx.createLinearGradient(st.x,st.y,st.x-st.vx*40,st.y-st.vy*40);g2.addColorStop(0,"#fff");g2.addColorStop(1,"rgba(255,230,150,0)");ctx.strokeStyle=g2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(st.x,st.y);ctx.lineTo(st.x-st.vx*40,st.y-st.vy*40);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(st.x,st.y,5+Math.sin(t/80)*1.5,0,7);ctx.fill();if(st.x<-60||st.y>H)st=null}
  ctx.fillStyle="#f3ecd0";ctx.beginPath();ctx.arc(W*.16,H*.2,H*.06,0,7);ctx.fill();ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(W*.16,H*.2,H*.11,0,7);ctx.fill();ctx.globalAlpha=1;
- const sd=S.stars,lx=W*[.72,.28,.5,.82,.18,.62][sd%6],top=H*(.36-.012*c),by=H*.8,tw=H*(.1+.012*(sd%3));
+ const lx=W*[.72,.28,.5,.82,.18,.62][sd%6],top=H*(.36-.012*c),by=H*.8,tw=H*(.1+.012*(sd%3));
  const sw=Math.sin(t/1200)*.3,al=(.1+.28*lvl)*(1+flash*.6);
  [Math.PI+sw,sw,...[...Array(Math.min(4,P/20|0))].map((_,k)=>(k%2?0:Math.PI)-(k+1)*.13+sw*.6)].forEach(a=>{const L=W*1.1,gr=ctx.createLinearGradient(lx,top,lx+Math.cos(a)*L,top+Math.sin(a)*L);gr.addColorStop(0,`rgba(255,214,120,${al})`);gr.addColorStop(1,"rgba(255,214,120,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(lx,top);ctx.lineTo(lx+Math.cos(a-.09)*L,top+Math.sin(a-.09)*L);ctx.lineTo(lx+Math.cos(a+.09)*L,top+Math.sin(a+.09)*L);ctx.fill()});
  // sea back
@@ -216,7 +216,7 @@ let last=performance.now(),acc=0,sv=0;
 function loop(n){const dt=Math.min((n-last)/1000,.5);last=n;
  if(S.chap>=0&&!modal){gain(cps()*dt);fz>0&&(fz-=dt);stT-=dt;if(stT<=0&&!st){st={x:W*(.35+Math.random()*.6),y:H*.04,vx:-1,vy:.55};stT=45+Math.random()*50;toast("✦ Une étoile filante ! Touche-la vite !")}
  shipT-=dt;if(shipT<=0&&!ship){const d=Math.random()<.5;ship={x:d?-40:W+40,v:(d?1:-1)*(.5+Math.random()*.3),y:0};shipT=18+Math.random()*18;toast("Un navire dans la brume : touche-le pour le guider !")}}
- draw(n);acc+=dt;sv+=dt;
+ try{draw(n)}catch(e){}acc+=dt;sv+=dt;
  if(acc>.25){acc=0;chk();ui();if(!modal&&S.chap<CH.length-1&&S.tot>=CH[S.chap+1].at)showCh(S.chap+1)}
  if(sv>5){sv=0;save()}
  requestAnimationFrame(loop)}
