@@ -39,7 +39,7 @@ p{margin:0 0 10px}
 .log h3{font:500 17px Fraunces,serif;margin:0 0 4px;color:var(--brass)}
 .log em{color:var(--mute);font-size:13px}
 nav{display:flex;background:#0a1a22;border-top:1px solid #1d3a45}
-nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:10px 4px;font-size:13px}
+nav button{flex:1;min-width:0;background:none;color:var(--mute);border-radius:0;padding:10px 2px;font-size:12px}
 nav button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
 #modal{position:fixed;inset:0;background:#040a0fe6;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
 #modal .c{background:var(--deep);border-radius:20px;padding:22px;max-width:420px;width:100%;border:1px solid #2c5663}
@@ -48,13 +48,14 @@ nav button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
 #modal button small{display:block;color:var(--brass);font-weight:400}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:#000b;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s;z-index:8;pointer-events:none;text-align:center;max-width:90%}
 #fs{position:absolute;right:10px;top:36px;min-width:0;padding:6px 10px;font-size:12px;background:#0008;color:var(--foam);border:1px solid #fff3}
+#tk{position:absolute;right:10px;top:76px;min-width:0;padding:6px 10px;font-size:12px;background:#0008;color:var(--foam);border:1px solid #fff3}#tk.pls{background:var(--brass);color:#2a1a02;animation:pls 1.4s infinite}@keyframes pls{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="cv"></canvas>
 <div id="hud"><div id="light">0</div><div id="cps"></div></div><div id="stars"></div>
-<button id="fs" style="display:none">Plein écran</button>
+<button id="tk" onclick="go(4)">🎟️ 0</button><button id="fs" style="display:none">Plein écran</button>
 <div id="hint">Touche sans arrêt : plus tu touches, plus le phare brille</div></div>
 <div id="panel"></div>
 <nav id="nav"></nav>
@@ -65,7 +66,8 @@ const G=[["Veilleur","Surveille la flamme",15,0.2],["Lampiste","Entretient les m
 const U=[["Verre taillé","Toucher ×2",100,"tap",2],["Huile de baleine","Veilleurs ×2",500,"g0",2],["Mèches tressées","Lampistes ×2",3000,"g1",2],["Lentille de Fresnel","Toucher ×3",15000,"tap",3],["Polissage","Miroirs ×2",40000,"g2",2],["Carte des étoiles","Tout +50 %",250000,"all",1.5],["Prisme d’aube","Cristaux ×2",600000,"g3",2],["Veille éternelle","Tout ×2",5e6,"all",2],["Lanternes marines","Veilleuses ×2",1.5e7,"g5",2],["Pacte stellaire","Tout ×3",1e8,"all",3],["Lentille jumelée","Affûter la lentille : +2 au lieu de +1",2e7,"lens",2]];
 const REL=[["Commun",.005,["Coquillage argenté","Corde de chanvre","Boussole rouillée","Lanterne de poche"],"#9fb4b8"],["Rare",.015,["Perle de brume","Sextant doré","Carte au trésor","Cloche de bronze"],"#6fb7ff"],["Épique",.04,["Cœur de corail","Œil du kraken","Boussole stellaire","Ancre d’argent"],"#c58bff"],["Légendaire",.1,["Étoile du matin","Couronne des marées","Lanterne des Anciens","Fragment d’aube"],"#ffd24a"]];
 function relB(){let b=0;for(const id in S.rel||{})b+=REL[id>>2][1]*(1+.5*(S.rel[id]-1));return b}
-const lv=()=>Math.max(0,Math.floor(Math.log10(S.spent+10)*1.8)-2);
+const dv=()=>(1+.05*S.stars)**1.25;
+const lv=()=>Math.max(0,Math.floor(Math.log10(S.spent/dv()+10)*1.8)-2);
 const NM=["Sentinelle","Armada","Comète","Aurore","Nébuleuse","Constellation","Galaxie"];
 function ensureG(m){while(G.length<=m){const k=G.length,q=G[k-1];G.push([NM[(k-7)%7]+(k>13?" "+(Math.floor((k-7)/7)+1):""),"Source de lumière de rang "+(k+1),Math.ceil(q[2]*13),q[3]*7.5])}}
 const CH=[
@@ -118,7 +120,7 @@ const TW=[["#6b5a4a","#8a7a68"],["#a04a3a","#d9d0c0"],["#c2563f","#e9f0ea"],["#2
 const VN=["Cabane","Bateau amarré","Bouées","Collines","Lumières du village","Mouettes","Ponton","Voilier","Aurore","Baleine","Phare lointain","Village","Ville","Lanternes volantes","Lucioles","Halo lunaire","Arc-en-ciel","Méduses","Mer scintillante","Montgolfières","Feux d’artifice","Pluie d’étoiles","Dauphins","Pont lumineux","Comète géante","Nuages dorés","Banc de poissons","Cité de cristal"];
 [VN[10],VN[22]]=[VN[22],VN[10]];[VN[13],VN[26]]=[VN[26],VN[13]];
 const okv=i=>i<19||S.stars>=Math.ceil((i-18)/2);
-const nextV=()=>{const o=[];for(let j=lv();j<VN.length&&o.length<2;j++)if(okv(j))o.push(`<small>🔒 ${VN[j]} · encore ${fmt(Math.max(0,10**((j+3)/1.8)-10-S.spent))}</small>`);if(!o.length)o.push("<small>🌅 De nouveaux visuels t’attendent après ta prochaine renaissance</small>");return o.join("<br>")};
+const nextV=()=>{const o=[];for(let j=lv();j<VN.length&&o.length<2;j++)if(okv(j))o.push(`<small>🔒 ${VN[j]} · encore ${fmt(Math.max(0,(10**((j+3)/1.8)-10)*dv()-S.spent))}</small>`);if(!o.length)o.push("<small>🌅 De nouveaux visuels t’attendent après ta prochaine renaissance</small>");return o.join("<br>")};
 const vcount=()=>VN.filter((_,j)=>lv()>j&&okv(j)).length+S.u.filter(i=>i<10).length;
 S.vl=vcount();
 function drawRel(){const x=Math.random();S.pt=(S.pt||0)+1;S.pl=(S.pl||0)+1;let t=x<.01?3:x<.08?2:x<.3?1:0;if(S.pl>=60)t=3;else if(S.pt>=10&&t<1)t=1;if(t>=1)S.pt=0;if(t==3)S.pl=0;const id=t*4+Math.floor(Math.random()*4);S.rel[id]=(S.rel[id]||0)+1;return id}
@@ -128,6 +130,7 @@ function drawUI(){const own=Object.keys(S.rel||{}).length;return `<h2>Tirage</h2
 function plan(i){const lim=S.bm==0?1e4:(S.bm||1);let n=0,t=0,g=S.g[i]||0;while(n<lim){const c=Math.ceil(G[i][2]*1.22**(g+n));if(t+c>S.l)break;t+=c;n++}return n?[n,t,1]:[1,Math.ceil(G[i][2]*1.22**g),0]}
 function bb(i){const p=plan(i);return `<button data-c="${p[1]}" onclick="buy(${i})">${p[0]>1?"×"+p[0]+" · ":""}${fmt(p[1])}</button>`}
 const bmUI=()=>`<div style="display:flex;gap:6px;margin:0 0 8px">${[1,10,100,0].map(v=>`<button class="${(S.bm==null?1:S.bm)===v?"":"off"}" style="flex:1;min-width:0" onclick="S.bm=${v};render()">${v?"×"+v:"Max"}</button>`).join("")}</div>`;
+function away(){const raw=(Date.now()-S.t)/1000,dt=Math.min(raw,PREM?28800:7200),c=cps();if(S.chap>=0&&raw>30&&c>0){const a=c*dt*.5;gain(a);OFF={raw,a,pr:c*Math.min(raw,28800)*.5};S.t=Date.now();if(!modal)showOff();else toast("Pendant ton absence : +"+fmt(a))}}
 const lootM=()=>{const x=Math.random();return x<.01?10:x<.06?4:x<.2?2:1};
 function roll(){const x=Math.random();if(x<.002){flash=1.5;chg=1;vib([40,40,40]);tone(1175,.5,.12);setTimeout(()=>tone(1568,.7,.12),90);return{m:15,t:"✦ JACKPOT ×15",c:"#ffffff"}}if(x<.02){tone(880,.3,.1);vib(15);return{m:4,t:"CRITIQUE ×4",c:"#ffb347"}}if(x<.08)return{m:2,t:"",c:"#ffe9a8"};return{m:1,t:""}}
 function openBottle(){const x=Math.random();let m;if(x<.005){const a=cps()*20000+1e3;gain(a);m="📜 LÉGENDAIRE ! +"+fmt(a)}else if(x<.065){const a=cps()*3000+500;gain(a);chg=1;m="📜 Gros trésor : +"+fmt(a)}else if(x<.165){S.lens++;m="📜 Une lentille affûtée gratuitement !"}else if(x<.405){fz=Math.max(fz,20);m="📜 Ruée de lumière : production ×"+(PREM?3:2)+" pendant 20 s"}else{const a=cps()*600+100;gain(a);m="📜 Message à la mer : +"+fmt(a)}S.btl=(S.btl||0)+1;if(Math.random()<.2){S.tk=(S.tk||0)+1;m+=" + 1 🎟️"}toast(m);vib([20,30,20]);tone(700,.3,.1);setTimeout(()=>tone(1050,.5,.1),110);if(tab==1)render();else ui()}
@@ -135,7 +138,7 @@ function chest(){if(Date.now()<(S.chest||0))return;const lm=lootM(),a=Math.max(2
 function showOff(){modal=true;const f=x=>{x=Math.floor(x/60);return x>=60?Math.floor(x/60)+" h "+x%60+" min":x+" min"};$("mc").innerHTML=`<h2>Bon retour !</h2><p>Tu étais parti ${f(OFF.raw)}.</p><p>Lumière récoltée pendant ton absence : <b style="color:var(--brass)">${fmt(OFF.a)}</b></p>${OFF.pr>OFF.a*1.01?`<p style="color:var(--mute)">Avec la version payante (8 h de récolte au lieu de 2 h), tu aurais récolté <b>${fmt(OFF.pr)}</b>.</p>`:""}<button onclick="closeOff()">Continuer</button>`;$("modal").style.display="flex"}
 function closeOff(){modal=false;$("modal").style.display="none"}
 // tabs
-let tab=0;const TABS=["Équipe","Atelier","Journal","Aube","Tirage"];
+let tab=0;const TABS=["🏮 Équipe","🛠 Atelier","📖 Journal","🌅 Aube","🎟 Tirage"];
 $("nav").innerHTML=TABS.map((t,i)=>`<button onclick="go(${i})">${t}</button>`).join("");
 function go(i){tab=i;render()}
 function render(){
@@ -150,7 +153,7 @@ function render(){
   h=`<h2>L’Aube</h2><p>Quand ta lumière a traversé l’horizon, tu peux faire renaître l’aube. Tout repart de zéro, mais chaque étoile d’aube donne +5 % à toute ta production, pour toujours. Ton histoire reste gravée.</p><p>Étoiles possédées : <b style="color:var(--brass)">${S.stars}</b></p>`+(S.chap>=5?`<button style="width:100%;${n<1?"opacity:.4":""}" onclick="dawn(${n})">Faire renaître l’aube : +${n} étoile${n>1?"s":""}</button><p style="color:var(--mute);margin-top:10px">Première étoile à 5 Md de lumière gagnée dans cette vie. Prochaine étoile à ${fmt(5e9*Math.pow(n+1,2.5))} (actuellement : ${fmt(S.run)}).</p>`:`<p style="color:var(--mute)">Débloqué à la fin du dernier chapitre (3 M de lumière).</p>`)}
  if(tab==4)h=more();
  $("panel").innerHTML=h;ui()}
-function ui(){
+function ui(){const tb=$("tk");if(tb){tb.textContent="🎟️ "+(S.tk||0);tb.classList.toggle("pls",(S.tk||0)>=1)}
  $("light").textContent=fmt(S.l);$("cps").textContent=fmt(cps())+" lumière/s · "+fmt(tapP())+" par toucher"+(fz>0?" · ✦ ×"+(PREM?3:2)+" "+Math.ceil(fz)+"s":"");
  $("stars").textContent=S.stars?"✦ ".repeat(Math.min(S.stars,8))+(S.stars>8?"+"+(S.stars-8):""):"";
  {const cc=$("cc");if(cc){const w=(S.chest||0)-Date.now();cc.textContent=w>0?"Prêt dans "+Math.floor(w/36e5)+" h "+Math.floor(w%36e5/6e4)+" min":"Prêt ! Récompense : 30 min de production";$("cb").classList.toggle("off",w>0)}}
@@ -236,7 +239,7 @@ function draw(t){
  ()=>{for(let k=0;k<4;k++){const u=(t/1500+k*.27)%1,x=W*(1.1-u*1.2)-k*40,y=H*(.02+u*.35)+k*30;ctx.strokeStyle=`rgba(255,240,200,${.6*(1-u)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+22,y-12);ctx.stroke()}},
  ()=>{const cy=Math.floor(t/6000),ph=t%6000/6000,ys=sy+22;if(ph<.4){const u=ph/.4,bx=W*(.12+.6*rn(cy));for(let k=0;k<2;k++){const v=Math.max(0,Math.min(1,u*1.2-k*.15));if(v<=0||v>=1)continue;const x=bx+v*90+k*40,y=ys-Math.sin(v*Math.PI)*42,a=-.9+v*1.8;ctx.save();ctx.beginPath();ctx.rect(0,0,W,ys);ctx.clip();ctx.fillStyle="#3b7f95";ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,0,17,5.5,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(-24,-6);ctx.lineTo(-22,5);ctx.fill();ctx.beginPath();ctx.moveTo(-2,-4);ctx.lineTo(2,-11);ctx.lineTo(6,-4);ctx.fill();ctx.restore();if(v>.85||v<.15){ctx.strokeStyle="rgba(220,245,255,.6)";ctx.beginPath();ctx.ellipse(x,ys+1,14,3,0,0,7);ctx.stroke()}}}},
  ()=>{ctx.strokeStyle="#0a1c24";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,sy-6);ctx.quadraticCurveTo(W/2,sy-46,W,sy-6);ctx.stroke();for(let k=1;k<12;k++){const u=k/12,y=(1-u)*(1-u)*(sy-6)+2*u*(1-u)*(sy-46)+u*u*(sy-6);F("#ffd98a",u*W-1,y,2,2)}},
- ()=>{const u=(t/6000)%1,x=W*(1-u*1.3),y=H*(.05+u*.25),g3=ctx.createLinearGradient(x,y,x+90,y-50);g3.addColorStop(0,"rgba(180,220,255,.8)");g3.addColorStop(1,"rgba(180,220,255,0)");ctx.strokeStyle=g3;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+90,y-50);ctx.stroke();C("#fff",x,y,5)},
+ ()=>{const u=(t/20000)%1,x=W*(1.05-u*1.2),y=H*(.06+u*.22),g3=ctx.createLinearGradient(x,y,x+130,y-70);g3.addColorStop(0,"rgba(60,140,255,.85)");g3.addColorStop(1,"rgba(60,140,255,0)");ctx.strokeStyle=g3;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+130,y-70);ctx.stroke();C("rgba(80,160,255,.3)",x,y,15);C("#8cc8ff",x,y,6)},
  ()=>{ctx.fillStyle="rgba(255,235,200,.12)";for(let k=0;k<3;k++){const x=((t/120+k*160)%(W+120))-60,y=H*(.14+.1*k);ctx.beginPath();ctx.ellipse(x,y,50,10,0,0,7);ctx.ellipse(x+25,y-6,30,9,0,0,7);ctx.fill()}},
  ()=>{for(let k=0;k<14;k++){const x=((t/18+k*37)%(W+60))-30,y=sy+58+Math.sin(k*1.7)*14+Math.sin(t/500+k)*3;ctx.fillStyle=`hsla(${170+k*8},80%,65%,.8)`;ctx.beginPath();ctx.ellipse(x,y,6,2.6,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x-10,y-3);ctx.lineTo(x-10,y+3);ctx.fill()}},
  ()=>{for(let k=0;k<5;k++){const x=W*(d>0?.55:.08)+k*W*.07,h=18+rn(k)*22;ctx.fillStyle=`hsla(${190+k*20},80%,70%,.5)`;ctx.beginPath();ctx.moveTo(x-6,sy);ctx.lineTo(x,sy-h);ctx.lineTo(x+6,sy);ctx.fill()}});
@@ -268,7 +271,7 @@ function loop(n){const dt=Math.min((n-last)/1000,.5);last=n;
  if(sv>5){sv=0;save()}
  if(Date.now()-t0>27e5){t0=Date.now();toast("⏸️ Ça fait 45 min que tu joues : une petite pause ? Ton phare continue de briller sans toi !")}
  requestAnimationFrame(loop)}
-addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+addEventListener("visibilitychange",()=>{if(document.hidden)save();else away()});
 const fsb=$("fs"),de=document.documentElement;
 if(de.requestFullscreen){fsb.style.display="block";fsb.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await de.requestFullscreen({navigationUI:"hide"});try{await screen.orientation.lock("portrait")}catch(e){}}}catch(e){toast("Plein écran indisponible ici")}};document.addEventListener("fullscreenchange",()=>{fsb.textContent=document.fullscreenElement?"Quitter":"Plein écran";setTimeout(size,200)})}
 let wl;async function keepOn(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
