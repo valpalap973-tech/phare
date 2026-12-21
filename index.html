@@ -49,10 +49,12 @@ nav button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:#000b;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s;z-index:8;pointer-events:none;text-align:center;max-width:90%}
 #fs{position:absolute;right:10px;top:36px;min-width:0;padding:6px 10px;font-size:12px;background:#0008;color:var(--foam);border:1px solid #fff3}
 #tk{position:absolute;right:10px;top:76px;min-width:0;padding:6px 10px;font-size:12px;background:#0008;color:var(--foam);border:1px solid #fff3}#tk.pls{background:var(--brass);color:#2a1a02;animation:pls 1.4s infinite}@keyframes pls{50%{transform:scale(1.08)}}
+#splash{position:fixed;inset:0;z-index:30;background:radial-gradient(#12303a,#08131b);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}#splash h1{font:700 26px Fraunces,Georgia,serif;color:var(--brass);margin:12px 0}#splash .bar{width:140px;height:4px;background:#1d3a45;border-radius:2px;overflow:hidden}#splash .bar i{display:block;height:100%;width:0;background:var(--brass);animation:ld 1.4s forwards}@keyframes ld{to{width:100%}}.bm{transform-origin:100px 70px;animation:sw 3s ease-in-out infinite alternate}@keyframes sw{from{transform:scaleX(.3)}to{transform:scaleX(1)}}.pu{animation:pls2 1.6s infinite}@keyframes pls2{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<div id="splash"><svg viewBox="0 0 200 240" width="150"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><g class="bm"><path d="M100 70 L-60 40 L-60 100Z" fill="#ffd98a" opacity=".25"/><path d="M100 70 L260 40 L260 100Z" fill="#ffd98a" opacity=".25"/></g><circle cx="100" cy="70" r="46" fill="url(#gl)" class="pu"/><path d="M82 220 L90 90 L110 90 L118 220Z" fill="#f3ecd0"/><path d="M86 160 L88 130 L112 130 L114 160Z" fill="#d6a83e"/><path d="M84 200 L86 175 L114 175 L116 200Z" fill="#d6a83e"/><rect x="88" y="62" width="24" height="26" fill="#ffe296"/><path d="M84 62 Q100 38 116 62Z" fill="#d6a83e"/><rect x="60" y="220" width="80" height="6" rx="3" fill="#12303a"/></svg><h1>Le Dernier Phare</h1><div class="bar"><i></i></div></div>
 <div id="stage"><canvas id="cv"></canvas>
 <div id="hud"><div id="light">0</div><div id="cps"></div></div><div id="stars"></div>
 <button id="tk" onclick="go(4)">🎟️ 0</button><button id="fs" style="display:none">Plein écran</button>
@@ -63,10 +65,14 @@ nav button.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
 <div id="toast"></div>
 <script>
 const G=[["Veilleur","Surveille la flamme",15,0.2],["Lampiste","Entretient les mèches",100,1.5],["Miroir de cuivre","Renvoie la lueur au large",1100,10],["Cristal d’aube","Capte les premiers rayons",12000,70],["Phare jumeau","Une seconde tour sur la falaise",130000,480],["Veilleuse des abysses","Une lanterne qui brille sous l’eau",1.4e6,3200],["Étoile captive","Une étoile apprivoisée",2e7,22000]];
-const U=[["Verre taillé","Toucher ×2",100,"tap",2],["Huile de baleine","Veilleurs ×2",500,"g0",2],["Mèches tressées","Lampistes ×2",3000,"g1",2],["Lentille de Fresnel","Toucher ×3",15000,"tap",3],["Polissage","Miroirs ×2",40000,"g2",2],["Carte des étoiles","Tout +50 %",250000,"all",1.5],["Prisme d’aube","Cristaux ×2",600000,"g3",2],["Veille éternelle","Tout ×2",5e6,"all",2],["Lanternes marines","Veilleuses ×2",1.5e7,"g5",2],["Pacte stellaire","Tout ×3",1e8,"all",3],["Lentille jumelée","Affûter la lentille : +2 au lieu de +1",2e7,"lens",2]];
+const U=[["Verre taillé","Toucher ×1,5",600,"tap",1.5],["Huile de baleine","Veilleurs ×1,5",3000,"g0",1.5],["Mèches tressées","Lampistes ×1,5",20000,"g1",1.5],["Lentille de Fresnel","Toucher ×2",100000,"tap",2],["Polissage","Miroirs ×1,5",300000,"g2",1.5],["Carte des étoiles","Tout +50 %",250000,"all",1.5],["Prisme d’aube","Cristaux ×2",600000,"g3",2],["Veille éternelle","Tout ×2",5e6,"all",2],["Lanternes marines","Veilleuses ×2",1.5e7,"g5",2],["Pacte stellaire","Tout ×3",1e8,"all",3],["Lentille jumelée","Affûter la lentille : +2 au lieu de +1",2e7,"lens",2]];
 const REL=[["Commun",.005,["Coquillage argenté","Corde de chanvre","Boussole rouillée","Lanterne de poche"],"#9fb4b8"],["Rare",.015,["Perle de brume","Sextant doré","Carte au trésor","Cloche de bronze"],"#6fb7ff"],["Épique",.04,["Cœur de corail","Œil du kraken","Boussole stellaire","Ancre d’argent"],"#c58bff"],["Légendaire",.1,["Étoile du matin","Couronne des marées","Lanterne des Anciens","Fragment d’aube"],"#ffd24a"]];
 function relB(){let b=0;for(const id in S.rel||{})b+=REL[id>>2][1]*(1+.5*(S.rel[id]-1));return b}
 const dv=()=>(1+.05*S.stars)**1.25;
+const PU=[["Mémoire du feu","+5 Veilleurs au départ à chaque renaissance",3,"m"],["Lentille éternelle","+10 % de lumière par toucher",3,"t"],["Cœur d’aube","+8 % de production",4,"c"],["Veille prolongée","+30 min de récolte hors ligne",3,"o"],["Jeton des marées","+1 jeton de tirage à chaque renaissance",6,"j"]];
+const PL=k=>(S.pu||{})[k]||0,pcost=i=>Math.ceil(PU[i][2]*1.7**PL(PU[i][3])),pg=n=>Math.max(1,Math.floor(Math.sqrt(n)));
+function pbuy(i){const c=pcost(i);if((S.pr||0)<c)return toast("Pas assez de perles d’aube ✨");S.pr-=c;S.pu=S.pu||{};S.pu[PU[i][3]]=PL(PU[i][3])+1;vib(15);tone(900,.3,.1);save();render()}
+const pearlUI=()=>`<h2>✨ Perles d’aube : ${S.pr||0}</h2><p style="color:var(--mute)">Gagnées à chaque renaissance, jamais perdues. Dépense-les en améliorations permanentes.</p>`+PU.map((u,i)=>`<div class="row"><div class="n">${PL(u[3])}</div><div class="t"><b>${u[0]}</b><small>${u[1]}</small></div><button class="${(S.pr||0)>=pcost(i)?"":"off"}" onclick="pbuy(${i})">${pcost(i)} ✨</button></div>`).join("");
 const lv=()=>Math.max(0,Math.floor(Math.log10(S.spent/dv()+10)*1.8)-2);
 const NM=["Sentinelle","Armada","Comète","Aurore","Nébuleuse","Constellation","Galaxie"];
 function ensureG(m){while(G.length<=m){const k=G.length,q=G[k-1];G.push([NM[(k-7)%7]+(k>13?" "+(Math.floor((k-7)/7)+1):""),"Source de lumière de rang "+(k+1),Math.ceil(q[2]*13),q[3]*7.5])}}
@@ -78,7 +84,7 @@ const CH=[
 {at:300000,t:"La tempête du siècle",x:"Les vagues frappent la tour. Ta lumière est la seule chose qui tienne dans la nuit. À l’aube, trente navires sont sains et saufs.",c:[["Renforcer la tour","Production ×1,3","pm",1.3],["Redoubler de lumière","Toucher ×2","tm",2]]},
 {at:3e6,t:"L’aube",x:"Ta lumière traverse l’horizon. On raconte qu’elle se voit depuis les étoiles. Tu peux désormais faire renaître l’aube : tout recommencer, mais plus brillant, dans l’onglet Aube."}
 ];
-const D={l:0,run:0,tot:0,g:[0,0,0,0,0,0,0],u:[],lens:0,chap:-1,log:[],tm:1,pm:1,stars:0,ships:0,spent:0,rel:{},tk:0,pt:0,pl:0,ach:[],daily:"",streak:0,snd:1,star:0,t:Date.now()};
+const D={l:0,run:0,tot:0,g:[0,0,0,0,0,0,0],u:[],lens:0,chap:-1,log:[],tm:1,pm:1,stars:0,ships:0,spent:0,rel:{},pr:0,pu:{},tk:0,pt:0,pl:0,ach:[],daily:"",streak:0,snd:1,star:0,t:Date.now()};
 if(typeof location!="undefined"&&/[?&]reset=1/.test(location.search)){try{localStorage.removeItem("phare1")}catch(e){}try{history.replaceState(null,"",location.pathname)}catch(e){}}
 var NS=0;
 let S=Object.assign({},D);
@@ -87,21 +93,21 @@ const $=id=>document.getElementById(id);
 const fmt=n=>{if(n>=1e15)return n.toExponential(2).replace(".",",").replace("e+"," e");if(n<1000)return n<10?n.toFixed(1).replace(".",","):Math.floor(n)+"";const s=["k","M","Md","B","Bd"];let i=-1;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:1).replace(".",",")+" "+s[i]};
 const PREM=false;
 let fz=0,st=null,stT=30,chg=0,bt=null,btT=20;
-const all=()=>.3*(1+.05*S.stars+.05*S.ach.length+relB())*(fz>0?(PREM?3:2):1)*S.pm*S.u.reduce((a,i)=>U[i][3]=="all"?a*U[i][4]:a,1);
+const all=()=>.3*(1+.05*S.stars+.05*S.ach.length+relB()+.08*PL("c"))*(fz>0?(PREM?3:2):1)*S.pm*S.u.reduce((a,i)=>U[i][3]=="all"?a*U[i][4]:a,1);
 const MS=[25,50,100,200,300,400,500,700,1000];
 const gm=i=>S.u.reduce((a,j)=>U[j][3]=="g"+i?a*U[j][4]:a,1)*2**MS.filter(m=>(S.g[i]||0)>=m).length;
 const cps=()=>S.g.reduce((a,n,i)=>a+n*G[i][3]*gm(i),0)*all();
-const tapM=()=>S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*all();
-const tapP=()=>(1+S.lens*(S.u.includes(10)?2:1)+cps()*.01)*S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*all();
+const tapM=()=>S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*(1+.1*PL("t"))*all();
+const tapP=()=>(1+S.lens*(S.u.includes(10)?2:1)+cps()*.01)*S.u.reduce((a,i)=>U[i][3]=="tap"?a*U[i][4]:a,1)*S.tm*(1+.1*PL("t"))*all();
 const gc=i=>Math.ceil(G[i][2]*1.22**(S.g[i]||0));
-const lc=()=>Math.ceil(25*1.5**S.lens);
+const lc=()=>Math.ceil(60*1.6**S.lens);
 function save(){if(NS)return;S.t=Date.now();try{localStorage.setItem("phare1",JSON.stringify(S))}catch(e){}}
 function toast(m){const t=$("toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600)}
 function gain(a){S.l+=a;S.run+=a;S.tot+=a}
 S.spent=S.spent||S.tot*.4;ensureG(S.g.length-1);while(S.g.length<G.length)S.g.push(0);
 // offline
 var OFF=null;
-{const raw=(Date.now()-S.t)/1000,dt=Math.min(raw,PREM?28800:7200),c=cps();if(S.chap>=0&&raw>30&&c>0){const a=c*dt*.5;gain(a);OFF={raw,a,pr:c*Math.min(raw,28800)*.5}}}
+{const raw=(Date.now()-S.t)/1000,dt=Math.min(raw,(PREM?28800:7200)+1800*PL("o")),c=cps();if(S.chap>=0&&raw>30&&c>0){const a=c*dt*.5;gain(a);OFF={raw,a,pr:c*Math.min(raw,28800)*.5}}}
 {const d=new Date().toDateString();if(S.chap>=0&&S.daily!==d){const y=new Date(Date.now()-864e5).toDateString();S.streak=S.daily===y?S.streak+1:1;S.daily=d;const a=(cps()*300+100)*Math.min(S.streak,7);gain(a);S.tk=(S.tk||0)+1;setTimeout(()=>toast("🎁 Cadeau du jour (série "+S.streak+") : +"+fmt(a)+" et 1 🎟️ jeton"),3200)}}
 const T=()=>S.g.reduce((a,b)=>a+b);
 const ACH=[["Première flamme","Recueillir de la lumière",()=>S.tot>0],["Cent lueurs","1 k de lumière totale",()=>S.tot>=1e3],["Phare vivant","10 aides recrutés",()=>T()>=10],["Équipage fidèle","50 aides recrutés",()=>T()>=50],["Ange gardien","Sauver 3 navires",()=>S.ships>=3],["Veilleur de nuit","Sauver 10 navires",()=>S.ships>=10],["Étoile filante","Attraper une étoile filante",()=>S.star>=1],["Chasseur d’étoiles","Attraper 5 étoiles filantes",()=>S.star>=5],["Million de lueurs","1 M de lumière totale",()=>S.tot>=1e6],["Renaissance","Obtenir une étoile d’aube",()=>S.stars>=1],["Légende de la baie","1 Md de lumière totale",()=>S.tot>=1e9]];
@@ -138,7 +144,7 @@ function drawUI(){const own=Object.keys(S.rel||{}).length;return `<h2>Tirage</h2
 function plan(i){const lim=S.bm==0?1e4:(S.bm||1);let n=0,t=0,g=S.g[i]||0;while(n<lim){const c=Math.ceil(G[i][2]*1.22**(g+n));if(t+c>S.l)break;t+=c;n++}return n?[n,t,1]:[1,Math.ceil(G[i][2]*1.22**g),0]}
 function bb(i){const p=plan(i);return `<button data-c="${p[1]}" onclick="buy(${i})">${p[0]>1?"×"+p[0]+" · ":""}${fmt(p[1])}</button>`}
 const bmUI=()=>`<div style="display:flex;gap:6px;margin:0 0 8px">${[1,10,100,0].map(v=>`<button class="${(S.bm==null?1:S.bm)===v?"":"off"}" style="flex:1;min-width:0" onclick="S.bm=${v};render()">${v?"×"+v:"Max"}</button>`).join("")}</div>`;
-function away(){const raw=(Date.now()-S.t)/1000,dt=Math.min(raw,PREM?28800:7200),c=cps();if(S.chap>=0&&raw>30&&c>0){const a=c*dt*.5;gain(a);OFF={raw,a,pr:c*Math.min(raw,28800)*.5};S.t=Date.now();if(!modal)showOff();else toast("Pendant ton absence : +"+fmt(a))}}
+function away(){const raw=(Date.now()-S.t)/1000,dt=Math.min(raw,(PREM?28800:7200)+1800*PL("o")),c=cps();if(S.chap>=0&&raw>30&&c>0){const a=c*dt*.5;gain(a);OFF={raw,a,pr:c*Math.min(raw,28800)*.5};S.t=Date.now();if(!modal)showOff();else toast("Pendant ton absence : +"+fmt(a))}}
 function askReset(){modal=true;$("mc").innerHTML=`<h2>Recommencer à zéro ?</h2><p>Toute ta progression sera effacée : lumière, aides, reliques, étoiles d’aube. Copie ton code de sauvegarde avant si tu veux pouvoir la retrouver.</p><button onclick="resetAll()">Oui, tout effacer</button><button onclick="closeOff()">Non, garder ma partie</button>`;$("modal").style.display="flex"}
 function resetAll(){NS=1;try{localStorage.removeItem("phare1")}catch(e){}location.reload()}
 const lootM=()=>{const x=Math.random();return x<.01?10:x<.06?4:x<.2?2:1};
@@ -161,6 +167,7 @@ function render(){
  if(tab==2){h=`<h2>Journal du gardien</h2>`+CH.map((c,i)=>i>S.chap?"":`<div class="log"><h3>${c.t}</h3><p>${c.x}</p>${c.c&&S.log[i]!=null?`<em>Ton choix : ${c.c[S.log[i]][0]}</em>`:""}</div>`).join("")+`<h2>Succès (${S.ach.length}/${ACH.length})</h2>`+ACH.map((a,i)=>`<div class="row" style="${S.ach.includes(i)?"":"opacity:.35"}"><div class="t"><b>${S.ach.includes(i)?"🏆":"🔒"} ${a[0]}</b><small>${a[1]}</small></div></div>`).join("")+`<p style="color:var(--mute)">Navires guidés : ${S.ships} · Lumière totale : ${fmt(S.tot)}</p>`}
  if(tab==3){const n=Math.floor(Math.pow(S.run/5e9,.4));
   h=`<h2>L’Aube</h2><p>Quand ta lumière a traversé l’horizon, tu peux faire renaître l’aube. Tout repart de zéro, mais chaque étoile d’aube donne +5 % à toute ta production, pour toujours. Ton histoire reste gravée.</p><p>Étoiles possédées : <b style="color:var(--brass)">${S.stars}</b></p>`+(S.chap>=5?`<button style="width:100%;${n<1?"opacity:.4":""}" onclick="dawn(${n})">Faire renaître l’aube : +${n} étoile${n>1?"s":""}</button><p style="color:var(--mute);margin-top:10px">Première étoile à 5 Md de lumière gagnée dans cette vie. Prochaine étoile à ${fmt(5e9*Math.pow(n+1,2.5))} (actuellement : ${fmt(S.run)}).</p>`:`<p style="color:var(--mute)">Débloqué à la fin du dernier chapitre (3 M de lumière).</p>`)}
+ if(tab==3)h+=pearlUI();
  if(tab==4)h=more();
  $("panel").innerHTML=h;ui()}
 function ui(){const tb=$("tk");if(tb){tb.textContent="🎟️ "+(S.tk||0);tb.classList.toggle("pls",(S.tk||0)>=1)}
@@ -171,8 +178,8 @@ function ui(){const tb=$("tk");if(tb){tb.textContent="🎟️ "+(S.tk||0);tb.cla
 function buy(i){const p=plan(i);if(!p[2])return;S.l-=p[1];S.spent+=p[1];S.g[i]=(S.g[i]||0)+p[0];vib(8);tone(420+Math.min(p[0],10)*30,.15,.07);render()}
 function lens(){const c=lc();if(S.l<c)return;S.l-=c;S.spent+=c;S.lens++;vib(8);render()}
 function up(i){if(S.l<U[i][2])return;S.l-=U[i][2];S.spent+=U[i][2];S.u.push(i);vib(15);render()}
-function dawn(n){if(n<1)return;modal=true;$("mc").innerHTML=`<h2>Faire renaître l’aube ?</h2><p>Tout repart de zéro : lumière, aides et améliorations. Tu gagnes <b style="color:var(--brass)">+${n} étoile${n>1?"s":""} d’aube</b> (+${5*n} % de production pour toujours) et un nouveau phare s’élève ailleurs sur la côte.</p><button onclick="dawnGo(${n})">✦ Renaître</button><button onclick="closeOff()">Pas maintenant</button>`;$("modal").style.display="flex"}
-function dawnGo(n){closeOff();S.stars+=n;S.l=0;S.run=0;S.g=G.map(()=>0);S.u=[];S.lens=0;S.spent=0;S.vl=0;save();render();toast("Un nouveau phare s’élève ailleurs sur la côte ✦")}
+function dawn(n){if(n<1)return;modal=true;$("mc").innerHTML=`<h2>Faire renaître l’aube ?</h2><p>Tout repart de zéro : lumière, aides et améliorations. Tu gagnes <b style="color:var(--brass)">+${n} étoile${n>1?"s":""} d’aube</b> (+${5*n} % de production pour toujours) et <b style="color:var(--brass)">+${pg(n)} perle${pg(n)>1?"s":""} d’aube</b> à dépenser en améliorations permanentes et un nouveau phare s’élève ailleurs sur la côte.</p><button onclick="dawnGo(${n})">✦ Renaître</button><button onclick="closeOff()">Pas maintenant</button>`;$("modal").style.display="flex"}
+function dawnGo(n){closeOff();S.stars+=n;S.pr=(S.pr||0)+pg(n);S.l=0;S.run=0;S.g=G.map(()=>0);S.u=[];S.lens=0;S.spent=0;S.vl=0;S.g[0]=5*PL("m");S.tk=(S.tk||0)+PL("j");save();render();toast("Un nouveau phare s’élève ailleurs sur la côte ✦")}
 function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
 // chapters
 let modal=false;
@@ -198,7 +205,8 @@ function draw(t){
  ctx.fillStyle="#f3ecd0";ctx.beginPath();ctx.arc(W*.16,H*.2,H*.06,0,7);ctx.fill();ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(W*.16,H*.2,H*.11,0,7);ctx.fill();ctx.globalAlpha=1;
  const lx=W*[.72,.28,.5,.82,.18,.62][sd%6],top=H*(.36-.012*c),by=H*.8,tw=H*(.1+.012*(sd%3)),ly=top-5-H*.025;
  const al=(.18+.3*lvl)*chg*2,nb=1;
- const beam=(dir,len,dp)=>{if(len<8)return;const br=.55+.45*dp,ex=lx+dir*len,ey=ly,sp=H*.012+len*.06,g4=ctx.createLinearGradient(lx,ly,ex,ey);g4.addColorStop(0,`rgba(255,238,180,${Math.min(1,al*br*1.8)})`);g4.addColorStop(.45,`rgba(255,214,120,${al*br*.7})`);g4.addColorStop(1,"rgba(255,214,120,0)");ctx.fillStyle=g4;ctx.beginPath();ctx.moveTo(lx,ly-2);ctx.lineTo(ex,ey-sp);ctx.lineTo(ex,ey+sp);ctx.lineTo(lx,ly+2);ctx.fill()};
+ const beam=(dir,len,dp)=>{if(len<8)return;const br=.55+.45*dp,ex=lx+dir*len,w0=H*.01;for(const[wm,am]of[[2.4,.35],[1.3,.6],[.55,1]]){const sp=(w0+len*.07)*wm,g4=ctx.createLinearGradient(lx,ly,ex,ly);g4.addColorStop(0,`rgba(255,240,190,${Math.min(1,al*br*am*1.6)})`);g4.addColorStop(.4,`rgba(255,214,120,${al*br*am*.6})`);g4.addColorStop(1,"rgba(255,200,100,0)");ctx.fillStyle=g4;ctx.beginPath();ctx.moveTo(lx,ly-2);ctx.lineTo(ex,ly-sp);ctx.lineTo(ex,ly+sp);ctx.lineTo(lx,ly+2);ctx.fill()}for(let k=0;k<10;k++){const u=((t/2500)+k*.1+(dir>0?0:.05))%1;ctx.fillStyle=`rgba(255,240,200,${.5*al*br*(1-u)})`;ctx.fillRect(lx+dir*len*u,ly+Math.sin(k*7+t/900)*(w0+len*u*.07)*1.6,1.6,1.6)}};
+ ctx.fillStyle=`rgba(255,235,170,${.05*chg})`;for(let k=0;k<8;k++){const a=t/7000+k*Math.PI/4;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx+Math.cos(a-.03)*H*.5,ly+Math.sin(a-.03)*H*.5);ctx.lineTo(lx+Math.cos(a+.03)*H*.5,ly+Math.sin(a+.03)*H*.5);ctx.fill()}
  let fl=0;for(let m=0;m<nb;m++){const q=t/1700+m*Math.PI/nb,cs=Math.cos(q),sn=Math.sin(q),Lb=W*1.15*Math.abs(cs);beam(1,Lb,cs>0?sn:-sn);beam(-1,Lb,cs>0?-sn:sn);fl+=Math.pow(Math.abs(sn),10)}
  if(fl>.02){const fg=ctx.createRadialGradient(lx,ly,1,lx,ly,H*.16);fg.addColorStop(0,`rgba(255,244,200,${Math.min(.9,.7*fl*chg)})`);fg.addColorStop(1,"rgba(255,220,130,0)");ctx.fillStyle=fg;ctx.beginPath();ctx.arc(lx,ly,H*.16,0,7);ctx.fill();const fa=Math.min(1,fl*chg);if(fa>.05){ctx.strokeStyle=`rgba(255,246,210,${.7*fa})`;ctx.lineWidth=1.5;ctx.beginPath();const rl=H*.12*fa;ctx.moveTo(lx-rl,ly);ctx.lineTo(lx+rl,ly);ctx.moveTo(lx,ly-rl*.8);ctx.lineTo(lx,ly+rl*.8);ctx.moveTo(lx-rl*.6,ly-rl*.6);ctx.lineTo(lx+rl*.6,ly+rl*.6);ctx.moveTo(lx+rl*.6,ly-rl*.6);ctx.lineTo(lx-rl*.6,ly+rl*.6);ctx.stroke();ctx.fillStyle=`rgba(255,255,255,${.9*fa})`;ctx.beginPath();ctx.arc(lx,ly,2+4*fa,0,7);ctx.fill()}}
  // sea back
@@ -288,6 +296,7 @@ let wl;async function keepOn(){try{wl=await navigator.wakeLock.request("screen")
 addEventListener("pointerdown",keepOn,{once:true});document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wl)keepOn()});
 addEventListener("pointerdown",()=>{if(S.snd)startAmb()},{once:true});
 document.addEventListener("visibilitychange",()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+setTimeout(()=>{const sp=$("splash");if(sp){sp.style.opacity=0;setTimeout(()=>sp.remove(),600)}},1500);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 render();if(OFF&&S.chap>=0)showOff();requestAnimationFrame(loop);
 </script>
